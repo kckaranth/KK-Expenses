@@ -1019,14 +1019,14 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                 else -> {
                     Text("${plans.size} plans · Next open occurrence per plan", style = MaterialTheme.typography.bodySmall)
                     val dueToday = plans.count { it.timestamp >= today.timeInMillis && it.timestamp < tomorrow }
-                    if (dueToday > 0) Text("$dueToday due today", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    if (dueToday > 0) Text("$dueToday due today", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                     if (expanded) plans.take(3).forEach { plan ->
                         val currency = accounts.firstOrNull { it.currencyUnit.code == plan.currency }?.currencyUnit
                         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(plan.title, style = MaterialTheme.typography.titleSmall)
                                 Text("${plan.account} · ${plan.date}", style = MaterialTheme.typography.bodySmall)
-                                if (plan.timestamp >= today.timeInMillis && plan.timestamp < tomorrow) Text("Due today", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                                if (plan.timestamp >= today.timeInMillis && plan.timestamp < tomorrow) Text("Due today", style = MaterialTheme.typography.bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = MaterialTheme.colorScheme.primary)
                                 Text(if (plan.automatic) "Automatic execution" else "Manual execution", color = if (plan.automatic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                             }
                             if (currency != null) Text((if (plan.transfer) "Transfer · " else "") + formatter.convAmount(plan.amount, currency), color = if (plan.transfer) MaterialTheme.colorScheme.onSurface else colorResource(if (plan.amount < 0) R.color.arthvexa_template_expense else R.color.arthvexa_template_income))

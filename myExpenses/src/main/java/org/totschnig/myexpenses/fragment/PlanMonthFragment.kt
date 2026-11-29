@@ -171,6 +171,22 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             val pad = (4 * resources.displayMetrics.density).toInt()
             setPadding(pad, pad, pad, pad)
         }
+        // Caldroid's pager needs a finite height even when its parent scrolls.
+        // Keep the original calendar hierarchy and its listeners intact.
+        val density = resources.displayMetrics.density
+        val calendarWidth = (minOf(280, resources.configuration.screenWidthDp - 32).coerceAtLeast(1) * density).toInt()
+        val gridHeight = 6 * ((calendarWidth + 6) / 7) + (8 * density).toInt()
+        fun boundPager(node: View) {
+            if (node.javaClass.name.contains("ViewPager")) {
+                node.layoutParams = node.layoutParams.apply {
+                    height = gridHeight
+                    if (this is android.widget.LinearLayout.LayoutParams) weight = 0f
+                }
+                return
+            }
+            if (node is ViewGroup) for (i in 0 until node.childCount) boundPager(node.getChildAt(i))
+        }
+        boundPager(view)
         val content = android.widget.LinearLayout(requireContext()).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             background = GradientDrawable().apply {
@@ -184,7 +200,7 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         return android.widget.ScrollView(requireContext()).apply {
             isFillViewport = false
             isVerticalScrollBarEnabled = true
-            addView(content, android.widget.FrameLayout.LayoutParams(-1, -2))
+            addView(content, android.widget.FrameLayout.LayoutParams(calendarWidth, -2))
         }
     }
 

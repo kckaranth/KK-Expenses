@@ -754,7 +754,7 @@ class TemplatesList : SortableListFragment(), LoaderManager.LoaderCallbacks<Curs
                                         occurrence.get(java.util.Calendar.DAY_OF_YEAR) == today.get(java.util.Calendar.DAY_OF_YEAR)
                                 }
                             } == true
-                            "\n" + getString(R.string.arthvexa_next_occurrence, date) + if (due) " · Due today" else ""
+                            "\n" + getString(R.string.arthvexa_next_occurrence, date) + if (due) "\nDue today" else ""
                         } ?: "")
                 } else ""
             }

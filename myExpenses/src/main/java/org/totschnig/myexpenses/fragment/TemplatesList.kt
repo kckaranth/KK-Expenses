@@ -745,7 +745,17 @@ class TemplatesList : SortableListFragment(), LoaderManager.LoaderCallbacks<Curs
                 setTextColor(ResourcesCompat.getColor(resources, if (execution != null && execution > 0) R.color.arthvexa_primary else R.color.arthvexa_on_surface_variant, null))
                 text = if (doesHavePlan && execution != null) {
                     getString(if (execution > 0) R.string.arthvexa_plan_auto else R.string.arthvexa_plan_manual) +
-                        (cursor.getStringIfExists("arthvexa_next_occurrence")?.let { "\n" + getString(R.string.arthvexa_next_occurrence, it) } ?: "")
+                        (cursor.getStringIfExists("arthvexa_next_occurrence")?.let { date ->
+                            val timestamp = cursor.getStringIfExists("arthvexa_next_occurrence_millis")?.toLongOrNull()
+                            val today = java.util.Calendar.getInstance()
+                            val due = timestamp?.let { value ->
+                                java.util.Calendar.getInstance().apply { timeInMillis = value }.let { occurrence ->
+                                    occurrence.get(java.util.Calendar.YEAR) == today.get(java.util.Calendar.YEAR) &&
+                                        occurrence.get(java.util.Calendar.DAY_OF_YEAR) == today.get(java.util.Calendar.DAY_OF_YEAR)
+                                }
+                            } == true
+                            "\n" + getString(R.string.arthvexa_next_occurrence, date) + if (due) " · Due today" else ""
+                        } ?: "")
                 } else ""
             }
             view.findViewById<TextView>(R.id.Title).text = cursor.getString(KEY_TITLE) +

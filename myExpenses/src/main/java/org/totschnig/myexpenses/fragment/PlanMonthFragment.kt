@@ -168,10 +168,10 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             setTextColor(foreground)
             textSize = 12f
             gravity = android.view.Gravity.CENTER
-            val pad = (8 * resources.displayMetrics.density).toInt()
+            val pad = (4 * resources.displayMetrics.density).toInt()
             setPadding(pad, pad, pad, pad)
         }
-        return android.widget.LinearLayout(requireContext()).apply {
+        val content = android.widget.LinearLayout(requireContext()).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             background = GradientDrawable().apply {
                 setColor(surface)
@@ -180,6 +180,11 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             clipToOutline = true
             addView(legend, ViewGroup.LayoutParams(-1, -2))
             addView(view, android.widget.LinearLayout.LayoutParams(-1, -2))
+        }
+        return android.widget.ScrollView(requireContext()).apply {
+            isFillViewport = false
+            isVerticalScrollBarEnabled = true
+            addView(content, android.widget.FrameLayout.LayoutParams(-1, -2))
         }
     }
 

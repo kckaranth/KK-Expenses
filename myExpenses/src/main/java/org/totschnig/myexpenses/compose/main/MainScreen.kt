@@ -1005,23 +1005,34 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                 Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = if (expanded) "Collapse" else "Expand")
             }
             val plans = rows
+            val today = java.util.Calendar.getInstance().apply {
+                set(java.util.Calendar.HOUR_OF_DAY, 0)
+                set(java.util.Calendar.MINUTE, 0)
+                set(java.util.Calendar.SECOND, 0)
+                set(java.util.Calendar.MILLISECOND, 0)
+            }
+            val tomorrow = (today.clone() as java.util.Calendar).apply { add(java.util.Calendar.DAY_OF_YEAR, 1) }.timeInMillis
             when {
                 unavailable -> Text("Calendar information unavailable.")
                 plans == null -> Text("Loading calendar occurrences…")
                 plans.isEmpty() -> Text("No upcoming calendar occurrences available.")
                 else -> {
                     Text("${plans.size} plans · Next open occurrence per plan", style = MaterialTheme.typography.bodySmall)
+                    val dueToday = plans.count { it.timestamp >= today.timeInMillis && it.timestamp < tomorrow }
+                    if (dueToday > 0) Text("$dueToday due today", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                     if (expanded) plans.take(3).forEach { plan ->
                         val currency = accounts.firstOrNull { it.currencyUnit.code == plan.currency }?.currencyUnit
                         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(plan.title, style = MaterialTheme.typography.titleSmall)
                                 Text("${plan.account} · ${plan.date}", style = MaterialTheme.typography.bodySmall)
+                                if (plan.timestamp >= today.timeInMillis && plan.timestamp < tomorrow) Text("Due today", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                                 Text(if (plan.automatic) "Automatic execution" else "Manual execution", color = if (plan.automatic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                             }
                             if (currency != null) Text((if (plan.transfer) "Transfer · " else "") + formatter.convAmount(plan.amount, currency), color = if (plan.transfer) MaterialTheme.colorScheme.onSurface else colorResource(if (plan.amount < 0) R.color.arthvexa_template_expense else R.color.arthvexa_template_income))
                         }
                     }
+                    if (expanded && plans.size > 3) Text("Showing 3 of ${plans.size} plans", style = MaterialTheme.typography.bodySmall)
                     if (expanded) Text("Transfers excluded from totals. Not posted transactions or guaranteed execution dates.", style = MaterialTheme.typography.bodySmall)
                     plans.filterNot { it.transfer }.groupBy { it.currency }.forEach { (code, group) ->
                         val currency = accounts.firstOrNull { it.currencyUnit.code == code }?.currencyUnit

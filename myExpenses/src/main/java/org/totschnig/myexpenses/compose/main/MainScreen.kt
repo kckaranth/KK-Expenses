@@ -65,6 +65,11 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.res.colorResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
@@ -953,7 +958,19 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
     val formatter = LocalCurrencyFormatter.current
     var rows by remember { mutableStateOf<List<UpcomingPlanRow>?>(null) }
     var unavailable by remember { mutableStateOf(false) }
-    LaunchedEffect(context) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var refresh by remember { mutableStateOf(0) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refresh++
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(context, refresh) {
+        unavailable = false
+        rows = null
         try {
             rows = withContext(Dispatchers.IO) {
                 val uri = TransactionProvider.TEMPLATES_URI.buildUpon()
@@ -983,21 +1000,29 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
     }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Upcoming scheduled payments", style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Upcoming payments", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = if (expanded) "Collapse" else "Expand")
+            }
             val plans = rows
             when {
                 unavailable -> Text("Calendar information unavailable.")
                 plans == null -> Text("Loading calendar occurrences…")
                 plans.isEmpty() -> Text("No upcoming calendar occurrences available.")
                 else -> {
-                    plans.take(3).forEach { plan ->
+                    Text("${plans.size} plans · Next open occurrence per plan", style = MaterialTheme.typography.bodySmall)
+                    if (expanded) plans.take(3).forEach { plan ->
                         val currency = accounts.firstOrNull { it.currencyUnit.code == plan.currency }?.currencyUnit
-                        Text(plan.title, style = MaterialTheme.typography.titleSmall)
-                        Text("${plan.account} · ${plan.date}", style = MaterialTheme.typography.bodySmall)
-                        Text(if (plan.automatic) "Automatic execution" else "Manual execution", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
-                        if (currency != null) Text((if (plan.transfer) "Transfer · " else "") + formatter.convAmount(plan.amount, currency))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(plan.title, style = MaterialTheme.typography.titleSmall)
+                                Text("${plan.account} · ${plan.date}", style = MaterialTheme.typography.bodySmall)
+                                Text(if (plan.automatic) "Automatic execution" else "Manual execution", color = if (plan.automatic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (currency != null) Text((if (plan.transfer) "Transfer · " else "") + formatter.convAmount(plan.amount, currency), color = if (plan.transfer) MaterialTheme.colorScheme.onSurface else colorResource(if (plan.amount < 0) R.color.arthvexa_template_expense else R.color.arthvexa_template_income))
+                        }
                     }
-                    Text("Next occurrence per plan; transfers excluded from totals. Not posted transactions or guaranteed execution dates.", style = MaterialTheme.typography.bodySmall)
+                    if (expanded) Text("Transfers excluded from totals. Not posted transactions or guaranteed execution dates.", style = MaterialTheme.typography.bodySmall)
                     plans.filterNot { it.transfer }.groupBy { it.currency }.forEach { (code, group) ->
                         val currency = accounts.firstOrNull { it.currencyUnit.code == code }?.currencyUnit
                         if (currency != null) {
@@ -1009,7 +1034,7 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                     }
                 }
             }
-            OutlinedButton(onClick = onTemplates, modifier = Modifier.fillMaxWidth()) { Text("View all plans") }
+            if (expanded) OutlinedButton(onClick = onTemplates, modifier = Modifier.fillMaxWidth()) { Text("View all plans") }
         }
     }
 }

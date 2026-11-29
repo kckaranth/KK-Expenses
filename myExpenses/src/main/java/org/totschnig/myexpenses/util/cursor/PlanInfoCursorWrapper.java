@@ -20,6 +20,11 @@ import org.totschnig.myexpenses.provider.CalendarProviderProxy;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
+import org.totschnig.myexpenses.provider.TransactionProvider;
+import static org.totschnig.myexpenses.provider.ConstantsKt.KEY_ROWID;
+import static org.totschnig.myexpenses.provider.ConstantsKt.KEY_TEMPLATEID;
+import static org.totschnig.myexpenses.provider.ConstantsKt.KEY_INSTANCEID;
 
 public class PlanInfoCursorWrapper extends CursorWrapperHelper {
   private final Context context;
@@ -53,7 +58,7 @@ public class PlanInfoCursorWrapper extends CursorWrapperHelper {
           plans.add(planId);
           long next = Long.MAX_VALUE;
           try {
-            next = getNextInstance(planId);
+            next = getNextInstance(planId, wrapped.getLong(wrapped.getColumnIndexOrThrow(KEY_ROWID)));
           } catch (SecurityException ignored) {
             // Calendar permission may have been revoked during loading.
           }
@@ -111,11 +116,22 @@ public class PlanInfoCursorWrapper extends CursorWrapperHelper {
     }
   }
 
-  private long getNextInstance(long planId) {
-    long result;
+  private long getNextInstance(long planId, long templateId) {
+    HashSet<Long> closed = new HashSet<>();
+    try (Cursor status = context.getContentResolver().query(
+        TransactionProvider.PLAN_INSTANCE_STATUS_URI, new String[]{KEY_INSTANCEID},
+        KEY_TEMPLATEID + " = ?", new String[]{String.valueOf(templateId)}, null)) {
+      if (status == null) return Long.MAX_VALUE;
+      while (status.moveToNext()) closed.add(status.getLong(0));
+    }
     //we go in three passes in order to prevent calendar provider from having to expand too much instances
     //1) one week 2) one month 3) one year
-    long now = System.currentTimeMillis();
+    java.util.Calendar today = java.util.Calendar.getInstance();
+    today.set(java.util.Calendar.HOUR_OF_DAY, 0);
+    today.set(java.util.Calendar.MINUTE, 0);
+    today.set(java.util.Calendar.SECOND, 0);
+    today.set(java.util.Calendar.MILLISECOND, 0);
+    long now = today.getTimeInMillis();
     long inOneWeek = now + (7 * 24 * 60 * 60 * 1000);
     long inOneMonth = now + (31 * 24 * 60 * 60 * 1000L);
     long inOneYear = now + (366 * 24 * 60 * 60 * 1000L);
@@ -134,12 +150,13 @@ public class PlanInfoCursorWrapper extends CursorWrapperHelper {
           new String[]{String.valueOf(planId)},
           CalendarContract.Instances.BEGIN + " ASC");
       if (c != null) {
-        if (c.moveToFirst()) {
-          result = c.getLong(c.getColumnIndexOrThrow(CalendarContract.Instances.BEGIN));
-          c.close();
-          return result;
+        try (Cursor instances = c) {
+          int begin = instances.getColumnIndexOrThrow(CalendarContract.Instances.BEGIN);
+          while (instances.moveToNext()) {
+            long candidate = instances.getLong(begin);
+            if (candidate >= now && !closed.contains(CalendarProviderProxy.calculateId(candidate))) return candidate;
+          }
         }
-        c.close();
       }
     }
     return Long.MAX_VALUE;

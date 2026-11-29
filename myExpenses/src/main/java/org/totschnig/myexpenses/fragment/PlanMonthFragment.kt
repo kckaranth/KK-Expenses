@@ -143,17 +143,16 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         toolbar.setTitleTextColor(ResourcesCompat.getColor(resources, R.color.arthvexa_on_surface, null))
         toolbar.inflateMenu(R.menu.help_with_icon)
         toolbar.title = requireArguments().getString(TOOLBAR_TITLE)
-        toolbar.subtitle = "… ${getString(R.string.plan_instance_state_open)} · ✓ ${getString(R.string.plan_instance_state_applied)} · × ${getString(R.string.plan_instance_state_cancelled)}"
-        toolbar.setSubtitleTextColor(ResourcesCompat.getColor(resources, R.color.arthvexa_on_surface_variant, null))
         requireLoader(INSTANCE_STATUS_CURSOR)
         val surface = ResourcesCompat.getColor(resources, R.color.arthvexa_surface_container_low, null)
         val foreground = ResourcesCompat.getColor(resources, R.color.arthvexa_on_surface, null)
         fun styleHeader(node: View) {
             if (node is android.widget.AdapterView<*> || node.javaClass.name.contains("ViewPager") || node is Toolbar) return
+            if (node is android.widget.ImageButton || node is android.widget.Button) return
             if (node is ViewGroup) {
                 node.setBackgroundColor(surface)
                 for (i in 0 until node.childCount) styleHeader(node.getChildAt(i))
-            } else if (node is TextView) {
+            } else if (node is TextView && node !is android.widget.Button && !node.isClickable) {
                 node.setTextColor(foreground)
                 node.setBackgroundColor(surface)
             }
@@ -164,7 +163,24 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             cornerRadius = 16 * resources.displayMetrics.density
         }
         view.clipToOutline = true
-        return view
+        val legend = TextView(requireContext()).apply {
+            text = "… ${getString(R.string.plan_instance_state_open)}   ✓ ${getString(R.string.plan_instance_state_applied)}   × ${getString(R.string.plan_instance_state_cancelled)}"
+            setTextColor(foreground)
+            textSize = 12f
+            gravity = android.view.Gravity.CENTER
+            val pad = (8 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad, pad, pad)
+        }
+        return android.widget.LinearLayout(requireContext()).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                setColor(surface)
+                cornerRadius = 16 * resources.displayMetrics.density
+            }
+            clipToOutline = true
+            addView(legend, ViewGroup.LayoutParams(-1, -2))
+            addView(view, android.widget.LinearLayout.LayoutParams(-1, -2))
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

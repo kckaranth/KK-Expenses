@@ -641,32 +641,38 @@ fun MainScreenAdaptive(
         ModalBottomSheet(
             onDismissRequest = { showBottomSheet = false },
             sheetState = sheetState,
-            contentWindowInsets = { WindowInsets.navigationBars }
+            contentWindowInsets = { WindowInsets.navigationBars },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
-
-            menuConfig
-                .forEach {
-                    ListItem(
-                        modifier = Modifier
-                            .testTag(it.testTag)
-                            .clickable {
-                                showBottomSheet = false
-                                it.onMenuItemClicked()
-                            },
-                        headlineContent = { Text(it.getLabel(LocalContext.current)) },
-                        leadingContent = {
-                            Icon(
-                                if (it == MenuItem.WebUI) {
-                                    rememberVectorPainter(
-                                        if (isWebUiActive) Icons.Filled.CheckBox
-                                        else Icons.Filled.CheckBoxOutlineBlank
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(com.android.setupwizardlib.R.string.suw_more_button_label), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                menuConfig
+                    .forEach {
+                        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                            ListItem(
+                                colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent, leadingIconColor = MaterialTheme.colorScheme.primary),
+                                modifier = Modifier
+                                    .testTag(it.testTag)
+                                    .clickable {
+                                        showBottomSheet = false
+                                        it.onMenuItemClicked()
+                                    },
+                                headlineContent = { Text(it.getLabel(LocalContext.current), style = MaterialTheme.typography.titleSmall) },
+                                leadingContent = {
+                                    Icon(
+                                        if (it == MenuItem.WebUI) {
+                                            rememberVectorPainter(
+                                                if (isWebUiActive) Icons.Filled.CheckBox
+                                                else Icons.Filled.CheckBoxOutlineBlank
+                                            )
+                                        } else it.painter,
+                                        contentDescription = null
                                     )
-                                } else it.painter,
-                                contentDescription = null
+                                },
                             )
-                        },
-                    )
-                }
+                        }
+                    }
+            }
         }
     }
 }
@@ -1036,8 +1042,8 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                         }
                     }
                     if (expanded && plans.size > 3) Text("Showing 3 of ${plans.size} plans", style = MaterialTheme.typography.bodySmall)
-                    if (expanded) Text("Transfers excluded from totals. Not posted transactions or guaranteed execution dates.", style = MaterialTheme.typography.bodySmall)
-                    if (expanded && overdue > 0) Text("Overdue detection: last 31 days. Totals exclude all past overdue occurrences.", style = MaterialTheme.typography.bodySmall)
+                    if (expanded) Text("Excludes transfers. Dates are calendar occurrences, not guaranteed payments.", style = MaterialTheme.typography.bodySmall)
+                    if (expanded && overdue > 0) Text("Overdue lookback: 31 days. Totals exclude past overdue entries.", style = MaterialTheme.typography.bodySmall)
                     plans.filterNot { it.transfer }.groupBy { it.currency }.forEach { (code, group) ->
                         val currency = accounts.firstOrNull { it.currencyUnit.code == code }?.currencyUnit
                         if (currency != null) {

@@ -86,6 +86,9 @@ abstract class BasePreferenceFragment : PreferenceFragmentCompat(),
         savedInstanceState: Bundle?,
     ): RecyclerView {
         return super.onCreateRecyclerView(inflater, parent, savedInstanceState).apply {
+            setBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.arthvexa_background))
+            val horizontalPadding = (8 * resources.displayMetrics.density).toInt()
+            updatePadding(left = horizontalPadding, right = horizontalPadding)
             clipToPadding = false
             ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
                 val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())

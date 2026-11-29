@@ -1037,7 +1037,7 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                     }
                     if (expanded && plans.size > 3) Text("Showing 3 of ${plans.size} plans", style = MaterialTheme.typography.bodySmall)
                     if (expanded) Text("Transfers excluded from totals. Not posted transactions or guaranteed execution dates.", style = MaterialTheme.typography.bodySmall)
-                    if (overdue > 0) Text("Overdue detection: last 31 days. Totals exclude earlier overdue occurrences.", style = MaterialTheme.typography.bodySmall)
+                    if (expanded && overdue > 0) Text("Overdue detection: last 31 days. Totals exclude all past overdue occurrences.", style = MaterialTheme.typography.bodySmall)
                     plans.filterNot { it.transfer }.groupBy { it.currency }.forEach { (code, group) ->
                         val currency = accounts.firstOrNull { it.currencyUnit.code == code }?.currencyUnit
                         if (currency != null) {

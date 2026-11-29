@@ -64,7 +64,9 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         val offset = (first.get(java.util.Calendar.DAY_OF_WEEK) - weekStart + 7) % 7
         val weeks = (offset + first.getActualMaximum(java.util.Calendar.DAY_OF_MONTH) + 6) / 7
         val density = resources.displayMetrics.density
-        val height = weeks * ((calendarWidthPx + 6) / 7) + (16 * density).toInt()
+        val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        val rowHeight = if (landscape) (32 * density).toInt() else ((calendarWidthPx + 6) / 7)
+        val height = weeks * rowHeight + (if (landscape) 2 * density else 16 * density).toInt()
         pager.layoutParams = pager.layoutParams.apply { this.height = height }
     }
 
@@ -221,14 +223,24 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             }
             clipToOutline = true
             addView(view, android.widget.LinearLayout.LayoutParams(-1, -2))
-            addView(legend, ViewGroup.LayoutParams(-1, -2))
         }
-        return android.widget.ScrollView(requireContext()).apply {
+        val scroll = android.widget.ScrollView(requireContext()).apply {
             isFillViewport = false
             overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
             isNestedScrollingEnabled = true
             isVerticalScrollBarEnabled = true
-            addView(content, android.widget.FrameLayout.LayoutParams(calendarWidth, -2))
+            addView(content, android.widget.FrameLayout.LayoutParams(-1, -2))
+        }
+        return android.widget.LinearLayout(requireContext()).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            layoutParams = ViewGroup.LayoutParams(calendarWidth, -2)
+            background = GradientDrawable().apply {
+                setColor(surface)
+                cornerRadius = 16 * density
+            }
+            clipToOutline = true
+            addView(scroll, android.widget.LinearLayout.LayoutParams(-1, -2, 1f))
+            addView(legend, android.widget.LinearLayout.LayoutParams(-1, -2))
         }
     }
 

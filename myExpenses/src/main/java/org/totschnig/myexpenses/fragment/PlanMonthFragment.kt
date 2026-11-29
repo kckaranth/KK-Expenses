@@ -63,7 +63,8 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         val weekStart = requireArguments().getInt(START_DAY_OF_WEEK, java.util.Calendar.MONDAY)
         val offset = (first.get(java.util.Calendar.DAY_OF_WEEK) - weekStart + 7) % 7
         val weeks = (offset + first.getActualMaximum(java.util.Calendar.DAY_OF_MONTH) + 6) / 7
-        val height = weeks * ((calendarWidthPx + 6) / 7) + (8 * resources.displayMetrics.density).toInt()
+        val density = resources.displayMetrics.density
+        val height = weeks * ((calendarWidthPx + 6) / 7) + (16 * density).toInt()
         pager.layoutParams = pager.layoutParams.apply { this.height = height }
     }
 
@@ -193,7 +194,7 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         // Keep the original calendar hierarchy and its listeners intact.
         val density = resources.displayMetrics.density
         val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        val calendarWidth = (minOf(if (landscape) 240 else 280, resources.configuration.screenWidthDp - 32).coerceAtLeast(1) * density).toInt()
+        val calendarWidth = (minOf(if (landscape) 340 else 280, resources.configuration.screenWidthDp - 32).coerceAtLeast(1) * density).toInt()
         calendarWidthPx = calendarWidth
         fun boundPager(node: View) {
             if (node.javaClass.name.contains("ViewPager")) {
@@ -208,6 +209,10 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         }
         boundPager(view)
         resizeCalendarPager(month, year)
+        if (landscape) {
+            toolbar.minimumHeight = (40 * density).toInt()
+            toolbar.layoutParams = toolbar.layoutParams.apply { height = (40 * density).toInt() }
+        }
         val content = android.widget.LinearLayout(requireContext()).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             background = GradientDrawable().apply {
@@ -215,11 +220,13 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
                 cornerRadius = 16 * resources.displayMetrics.density
             }
             clipToOutline = true
-            addView(legend, ViewGroup.LayoutParams(-1, -2))
             addView(view, android.widget.LinearLayout.LayoutParams(-1, -2))
+            addView(legend, ViewGroup.LayoutParams(-1, -2))
         }
         return android.widget.ScrollView(requireContext()).apply {
             isFillViewport = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            isNestedScrollingEnabled = true
             isVerticalScrollBarEnabled = true
             addView(content, android.widget.FrameLayout.LayoutParams(calendarWidth, -2))
         }

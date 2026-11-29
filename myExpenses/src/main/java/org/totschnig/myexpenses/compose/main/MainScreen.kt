@@ -1017,9 +1017,9 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                 plans == null -> Text("Loading calendar occurrences…")
                 plans.isEmpty() -> Text("No upcoming calendar occurrences available.")
                 else -> {
-                    Text("${plans.size} plans · Next open occurrence per plan", style = MaterialTheme.typography.bodySmall)
+                    Text("${plans.size} ${if (plans.size == 1) "plan" else "plans"} · Next open occurrence per plan", style = MaterialTheme.typography.bodySmall)
                     val overdue = plans.count { it.overdueDate != null }
-                    if (overdue > 0) Text("$overdue plans with overdue occurrences (last 31 days)", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
+                    if (overdue > 0) Text("$overdue overdue ${if (overdue == 1) "plan" else "plans"}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
                     val dueToday = plans.count { it.timestamp >= today.timeInMillis && it.timestamp < tomorrow }
                     if (dueToday > 0) Text("$dueToday due today", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                     if (expanded) plans.take(3).forEach { plan ->
@@ -1028,7 +1028,7 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                             Column(Modifier.weight(1f)) {
                                 Text(plan.title, style = MaterialTheme.typography.titleSmall)
                                 Text("${plan.account} · ${plan.date}", style = MaterialTheme.typography.bodySmall)
-                                plan.overdueDate?.let { Text("Overdue since $it (last 31 days)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                                plan.overdueDate?.let { Text("Overdue since $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                                 if (plan.timestamp >= today.timeInMillis && plan.timestamp < tomorrow) Text("Due today", style = MaterialTheme.typography.bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = MaterialTheme.colorScheme.primary)
                                 Text(if (plan.automatic) "Automatic execution" else "Manual execution", color = if (plan.automatic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                             }
@@ -1037,13 +1037,14 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                     }
                     if (expanded && plans.size > 3) Text("Showing 3 of ${plans.size} plans", style = MaterialTheme.typography.bodySmall)
                     if (expanded) Text("Transfers excluded from totals. Not posted transactions or guaranteed execution dates.", style = MaterialTheme.typography.bodySmall)
+                    if (overdue > 0) Text("Overdue detection: last 31 days. Totals exclude earlier overdue occurrences.", style = MaterialTheme.typography.bodySmall)
                     plans.filterNot { it.transfer }.groupBy { it.currency }.forEach { (code, group) ->
                         val currency = accounts.firstOrNull { it.currencyUnit.code == code }?.currencyUnit
                         if (currency != null) {
                             val expenses = group.filter { it.amount < 0 }.sumOf { it.amount }
                             val income = group.filter { it.amount > 0 }.sumOf { it.amount }
-                            Text("$code · Scheduled expenses: ${formatter.convAmount(expenses, currency)}", style = MaterialTheme.typography.bodySmall)
-                            if (income != 0L) Text("$code · Scheduled inflows: ${formatter.convAmount(income, currency)}", style = MaterialTheme.typography.bodySmall)
+                            Text("$code · Next scheduled expenses: ${formatter.convAmount(expenses, currency)}", style = MaterialTheme.typography.bodySmall)
+                            if (income != 0L) Text("$code · Next scheduled inflows: ${formatter.convAmount(income, currency)}", style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }

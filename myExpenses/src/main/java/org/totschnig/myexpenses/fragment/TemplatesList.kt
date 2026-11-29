@@ -757,6 +757,15 @@ class TemplatesList : SortableListFragment(), LoaderManager.LoaderCallbacks<Curs
                             "\n" + getString(R.string.arthvexa_next_occurrence, date) + if (due) "\nDue today" else ""
                         } ?: "") + (cursor.getStringIfExists("arthvexa_overdue_date")?.let { "\nOverdue since $it (last 31 days)" } ?: "")
                 } else ""
+                val overdueLabel = cursor.getStringIfExists("arthvexa_overdue_date")?.let { "Overdue since $it (last 31 days)" }
+                if (overdueLabel != null) {
+                    val summary = SpannableStringBuilder(text)
+                    val start = summary.toString().lastIndexOf(overdueLabel)
+                    if (start >= 0) {
+                        summary.setSpan(android.text.style.ForegroundColorSpan(ResourcesCompat.getColor(resources, R.color.arthvexa_error, null)), start, start + overdueLabel.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        text = summary
+                    }
+                }
             }
             view.findViewById<TextView>(R.id.Title).text = cursor.getString(KEY_TITLE) +
                     if (doesHavePlan)

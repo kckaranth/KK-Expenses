@@ -755,7 +755,7 @@ class TemplatesList : SortableListFragment(), LoaderManager.LoaderCallbacks<Curs
                                 }
                             } == true
                             "\n" + getString(R.string.arthvexa_next_occurrence, date) + if (due) "\nDue today" else ""
-                        } ?: "")
+                        } ?: "") + (cursor.getStringIfExists("arthvexa_overdue_date")?.let { "\nOverdue since $it (last 31 days)" } ?: "")
                 } else ""
             }
             view.findViewById<TextView>(R.id.Title).text = cursor.getString(KEY_TITLE) +

@@ -28,6 +28,7 @@ import static org.totschnig.myexpenses.provider.ConstantsKt.KEY_INSTANCEID;
 
 public class PlanInfoCursorWrapper extends CursorWrapperHelper {
   private final Context context;
+  private final LongSparseArray<Long> overdue = new LongSparseArray<>();
   private final LongSparseArray<Long> upcoming = new LongSparseArray<>();
   private final LongSparseArray<String> planInfo = new LongSparseArray<>();
   private final SparseArrayCompat<Long> nextInstance = new SparseArrayCompat<>();
@@ -58,7 +59,9 @@ public class PlanInfoCursorWrapper extends CursorWrapperHelper {
           plans.add(planId);
           long next = Long.MAX_VALUE;
           try {
-            next = getNextInstance(planId, wrapped.getLong(wrapped.getColumnIndexOrThrow(KEY_ROWID)));
+            int executionColumn = wrapped.getColumnIndex("plan_execution");
+            boolean manual = executionColumn >= 0 && !wrapped.isNull(executionColumn) && wrapped.getInt(executionColumn) == 0;
+            next = getNextInstance(planId, wrapped.getLong(wrapped.getColumnIndexOrThrow(KEY_ROWID)), manual);
           } catch (SecurityException ignored) {
             // Calendar permission may have been revoked during loading.
           }
@@ -116,7 +119,7 @@ public class PlanInfoCursorWrapper extends CursorWrapperHelper {
     }
   }
 
-  private long getNextInstance(long planId, long templateId) {
+  private long getNextInstance(long planId, long templateId, boolean manual) {
     HashSet<Long> closed = new HashSet<>();
     try (Cursor status = context.getContentResolver().query(
         TransactionProvider.PLAN_INSTANCE_STATUS_URI, new String[]{KEY_INSTANCEID},
@@ -132,6 +135,12 @@ public class PlanInfoCursorWrapper extends CursorWrapperHelper {
     today.set(java.util.Calendar.SECOND, 0);
     today.set(java.util.Calendar.MILLISECOND, 0);
     long now = today.getTimeInMillis();
+    if (manual) {
+      java.util.Calendar start = (java.util.Calendar) today.clone();
+      start.add(java.util.Calendar.DAY_OF_YEAR, -31);
+      long past = findOpen(planId, closed, start.getTimeInMillis(), now);
+      if (past != Long.MAX_VALUE) overdue.put(planId, past);
+    }
     long inOneWeek = now + (7 * 24 * 60 * 60 * 1000);
     long inOneMonth = now + (31 * 24 * 60 * 60 * 1000L);
     long inOneYear = now + (366 * 24 * 60 * 60 * 1000L);
@@ -141,21 +150,24 @@ public class PlanInfoCursorWrapper extends CursorWrapperHelper {
         {inOneMonth, inOneYear}
     };
     for (long[] interval: intervals) {
-      Uri.Builder eventsUriBuilder = CalendarProviderProxy.INSTANCES_URI.buildUpon();
-      ContentUris.appendId(eventsUriBuilder, interval[0]);
-      ContentUris.appendId(eventsUriBuilder, interval[1]);
-      Uri eventsUri = eventsUriBuilder.build();
-      Cursor c = context.getContentResolver().query(eventsUri, null,
-          CalendarContract.Instances.EVENT_ID + " = ?",
-          new String[]{String.valueOf(planId)},
-          CalendarContract.Instances.BEGIN + " ASC");
-      if (c != null) {
-        try (Cursor instances = c) {
-          int begin = instances.getColumnIndexOrThrow(CalendarContract.Instances.BEGIN);
-          while (instances.moveToNext()) {
-            long candidate = instances.getLong(begin);
-            if (candidate >= now && !closed.contains(CalendarProviderProxy.calculateId(candidate))) return candidate;
-          }
+      long candidate = findOpen(planId, closed, interval[0], interval[1]);
+      if (candidate != Long.MAX_VALUE) return candidate;
+    }
+    return Long.MAX_VALUE;
+  }
+
+  private long findOpen(long planId, HashSet<Long> closed, long start, long end) {
+    Uri.Builder builder = CalendarProviderProxy.INSTANCES_URI.buildUpon();
+    ContentUris.appendId(builder, start);
+    ContentUris.appendId(builder, end);
+    try (Cursor instances = context.getContentResolver().query(builder.build(), null,
+        CalendarContract.Instances.EVENT_ID + " = ?", new String[]{String.valueOf(planId)},
+        CalendarContract.Instances.BEGIN + " ASC")) {
+      if (instances != null) {
+        int begin = instances.getColumnIndexOrThrow(CalendarContract.Instances.BEGIN);
+        while (instances.moveToNext()) {
+          long candidate = instances.getLong(begin);
+          if (candidate >= start && candidate < end && !closed.contains(CalendarProviderProxy.calculateId(candidate))) return candidate;
         }
       }
     }
@@ -172,6 +184,7 @@ public class PlanInfoCursorWrapper extends CursorWrapperHelper {
   @Override
   public int getColumnIndex(String columnName) {
     int result;
+    if (columnName.equals("arthvexa_overdue_date")) return getColumnCount() + 3;
     if (columnName.equals("arthvexa_next_occurrence_millis")) return getColumnCount() + 2;
     if (columnName.equals("arthvexa_next_occurrence")) {
       return getColumnCount() + 1;
@@ -186,6 +199,7 @@ public class PlanInfoCursorWrapper extends CursorWrapperHelper {
 
   @Override
   public String getColumnName(int columnIndex) {
+    if (columnIndex == getColumnCount() + 3) return "arthvexa_overdue_date";
     if (columnIndex == getColumnCount() + 2) return "arthvexa_next_occurrence_millis";
     if (columnIndex == getColumnCount() + 1) return "arthvexa_next_occurrence";
     if (columnIndex == getColumnCount()) {
@@ -196,6 +210,10 @@ public class PlanInfoCursorWrapper extends CursorWrapperHelper {
 
   @Override
   public String getString(int columnIndex) {
+    if (columnIndex == getColumnCount() + 3) {
+      Long past = overdue.get(getLong(getColumnIndex(KEY_PLANID)));
+      return past == null ? null : java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(new java.util.Date(past));
+    }
     if (columnIndex == getColumnCount() + 2) {
       Long next = upcoming.get(getLong(getColumnIndex(KEY_PLANID)));
       return next == null || next == Long.MAX_VALUE ? null : next.toString();
@@ -212,7 +230,7 @@ public class PlanInfoCursorWrapper extends CursorWrapperHelper {
 
   @Override
   public boolean isNull(int columnIndex) {
-    if (columnIndex == getColumnCount() || columnIndex == getColumnCount() + 1 || columnIndex == getColumnCount() + 2) {
+    if (columnIndex == getColumnCount() || columnIndex == getColumnCount() + 1 || columnIndex == getColumnCount() + 2 || columnIndex == getColumnCount() + 3) {
       return getString(columnIndex) == null;
     }
     return super.isNull(columnIndex);

@@ -54,6 +54,23 @@ import kotlin.math.abs
 class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Cursor?> {
     private var mManager: LoaderManager? = null
     private var readOnly = false
+    private var calendarPager: View? = null
+    private var calendarWidthPx = 0
+
+    private fun resizeCalendarPager(month: Int, year: Int) {
+        val pager = calendarPager ?: return
+        val first = java.util.Calendar.getInstance().apply { set(year, month - 1, 1) }
+        val weekStart = requireArguments().getInt(START_DAY_OF_WEEK, java.util.Calendar.MONDAY)
+        val offset = (first.get(java.util.Calendar.DAY_OF_WEEK) - weekStart + 7) % 7
+        val weeks = (offset + first.getActualMaximum(java.util.Calendar.DAY_OF_MONTH) + 6) / 7
+        val height = weeks * ((calendarWidthPx + 6) / 7) + (8 * resources.displayMetrics.density).toInt()
+        pager.layoutParams = pager.layoutParams.apply { this.height = height }
+    }
+
+    override fun onDestroyView() {
+        calendarPager = null
+        super.onDestroyView()
+    }
     lateinit var stateListDrawable: StateListDrawable
 
     @State
@@ -70,6 +87,7 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         caldroidListener = object : CaldroidListener() {
             override fun onChangeMonth(month: Int, year: Int) {
                 requireLoader(INSTANCES_CURSOR)
+                resizeCalendarPager(month, year)
             }
         }
         setupStateListDrawable()
@@ -174,12 +192,14 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         // Caldroid's pager needs a finite height even when its parent scrolls.
         // Keep the original calendar hierarchy and its listeners intact.
         val density = resources.displayMetrics.density
-        val calendarWidth = (minOf(280, resources.configuration.screenWidthDp - 32).coerceAtLeast(1) * density).toInt()
-        val gridHeight = 6 * ((calendarWidth + 6) / 7) + (8 * density).toInt()
+        val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        val calendarWidth = (minOf(if (landscape) 240 else 280, resources.configuration.screenWidthDp - 32).coerceAtLeast(1) * density).toInt()
+        calendarWidthPx = calendarWidth
         fun boundPager(node: View) {
             if (node.javaClass.name.contains("ViewPager")) {
+                calendarPager = node
                 node.layoutParams = node.layoutParams.apply {
-                    height = gridHeight
+                    height = 6 * ((calendarWidth + 6) / 7) + (8 * density).toInt()
                     if (this is android.widget.LinearLayout.LayoutParams) weight = 0f
                 }
                 return
@@ -187,6 +207,7 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             if (node is ViewGroup) for (i in 0 until node.childCount) boundPager(node.getChildAt(i))
         }
         boundPager(view)
+        resizeCalendarPager(month, year)
         val content = android.widget.LinearLayout(requireContext()).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             background = GradientDrawable().apply {

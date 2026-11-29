@@ -949,7 +949,7 @@ accounts.forEach { account ->
 
 private data class UpcomingPlanRow(
     val title: String, val account: String, val currency: String,
-    val amount: Long, val automatic: Boolean, val date: String, val timestamp: Long, val transfer: Boolean,
+    val amount: Long, val automatic: Boolean, val date: String, val timestamp: Long, val transfer: Boolean, val overdueDate: String?,
 )
 
 @Composable
@@ -986,7 +986,7 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                                 cursor.getStringIfExists(KEY_TITLE).orEmpty(),
                                 cursor.getStringIfExists(KEY_ACCOUNT_LABEL).orEmpty(),
                                 cursor.getStringIfExists(KEY_CURRENCY).orEmpty(),
-                                cursor.getLong(KEY_AMOUNT), execution > 0, date, timestamp, !cursor.isNull(KEY_TRANSFER_ACCOUNT),
+                                cursor.getLong(KEY_AMOUNT), execution > 0, date, timestamp, !cursor.isNull(KEY_TRANSFER_ACCOUNT), cursor.getStringIfExists("arthvexa_overdue_date"),
                             ))
                         }
                     }.sortedBy { it.timestamp }
@@ -1018,6 +1018,8 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                 plans.isEmpty() -> Text("No upcoming calendar occurrences available.")
                 else -> {
                     Text("${plans.size} plans · Next open occurrence per plan", style = MaterialTheme.typography.bodySmall)
+                    val overdue = plans.count { it.overdueDate != null }
+                    if (overdue > 0) Text("$overdue plans with overdue occurrences (last 31 days)", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
                     val dueToday = plans.count { it.timestamp >= today.timeInMillis && it.timestamp < tomorrow }
                     if (dueToday > 0) Text("$dueToday due today", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                     if (expanded) plans.take(3).forEach { plan ->
@@ -1026,6 +1028,7 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                             Column(Modifier.weight(1f)) {
                                 Text(plan.title, style = MaterialTheme.typography.titleSmall)
                                 Text("${plan.account} · ${plan.date}", style = MaterialTheme.typography.bodySmall)
+                                plan.overdueDate?.let { Text("Overdue since $it (last 31 days)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                                 if (plan.timestamp >= today.timeInMillis && plan.timestamp < tomorrow) Text("Due today", style = MaterialTheme.typography.bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = MaterialTheme.colorScheme.primary)
                                 Text(if (plan.automatic) "Automatic execution" else "Manual execution", color = if (plan.automatic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                             }

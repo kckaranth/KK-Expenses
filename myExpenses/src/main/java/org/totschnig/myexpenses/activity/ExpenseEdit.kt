@@ -1167,14 +1167,18 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
         saveLabel.text = label
         saveLabel.contentDescription = label
         if (isTemplate && !isSplitPart) {
+            findViewById<View>(android.R.id.content).setBackgroundColor(getColor(R.color.arthvexa_editor_header_surface))
+            val heading = rootBinding.root.findViewById<TextView>(R.id.arthvexaEditHeading)
+            heading.setBackgroundColor(getColor(R.color.arthvexa_editor_header_surface))
+            heading.setTextColor(getColor(R.color.arthvexa_on_surface))
             saveLabel.backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.arthvexa_primary))
             saveLabel.setTextColor(getColor(R.color.arthvexa_on_primary))
             if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
                 val density = resources.displayMetrics.density
-                rootBinding.toolbar.root.layoutParams = rootBinding.toolbar.root.layoutParams.apply { height = (56 * density).toInt() }
+                rootBinding.toolbar.root.layoutParams = rootBinding.toolbar.root.layoutParams.apply { height = (48 * density).toInt() }
                 saveLabel.layoutParams = saveLabel.layoutParams.apply { height = (48 * density).toInt()
                 }
-                rootBinding.root.findViewById<TextView>(R.id.arthvexaEditHeading).minimumHeight = (32 * density).toInt()
+                rootBinding.root.findViewById<TextView>(R.id.arthvexaEditHeading).minimumHeight = (28 * density).toInt()
                 rootBinding.root.findViewById<View>(R.id.arthvexaSaveActionContainer).apply {
                     setPadding(paddingLeft, (4 * density).toInt(), paddingRight, (4 * density).toInt()) }
             }

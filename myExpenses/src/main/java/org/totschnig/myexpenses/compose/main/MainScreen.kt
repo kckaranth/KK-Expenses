@@ -1043,14 +1043,14 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                         }
                     }
                     if (expanded && plans.size > 3) Text("Showing 3 of ${plans.size} plans", style = MaterialTheme.typography.bodySmall)
-                    if (expanded) Text("Excludes transfers. Dates are calendar occurrences, not guaranteed payments.", style = MaterialTheme.typography.bodySmall)
-                    if (expanded && overdue > 0) Text("Overdue lookback: 31 days. Totals exclude past overdue entries.", style = MaterialTheme.typography.bodySmall)
+                    if (expanded) Text("Transfers excluded. Occurrence dates may differ from payment dates.", style = MaterialTheme.typography.bodySmall)
+                    if (expanded && overdue > 0) Text("31-day overdue lookback. Past overdue entries excluded from totals.", style = MaterialTheme.typography.bodySmall)
                     plans.filterNot { it.transfer }.groupBy { it.currency }.forEach { (code, group) ->
                         val currency = accounts.firstOrNull { it.currencyUnit.code == code }?.currencyUnit
                         if (currency != null) {
                             val expenses = group.filter { it.amount < 0 }.sumOf { it.amount }
                             val income = group.filter { it.amount > 0 }.sumOf { it.amount }
-                            Text("$code · Next scheduled expenses: ${formatter.convAmount(expenses, currency)}", style = MaterialTheme.typography.bodySmall)
+                            Text("$code · Next scheduled expenses: ${formatter.convAmount(expenses, currency)}", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = colorResource(R.color.arthvexa_template_expense))
                             if (income != 0L) Text("$code · Next scheduled inflows: ${formatter.convAmount(income, currency)}", style = MaterialTheme.typography.bodySmall)
                         }
                     }

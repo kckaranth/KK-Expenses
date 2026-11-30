@@ -85,7 +85,9 @@ class DateButton @JvmOverloads constructor(
     }
 
     override fun onClick() {
-        lastTouchDownX?.let {
+        val touchX = lastTouchDownX
+        lastTouchDownX = null
+        touchX?.let {
             when {
                 it <= marginTouchWidth -> {
                     previousDay()

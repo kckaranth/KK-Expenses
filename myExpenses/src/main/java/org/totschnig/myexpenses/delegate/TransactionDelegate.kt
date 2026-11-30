@@ -289,9 +289,14 @@ abstract class TransactionDelegate(
             viewBinding.TitleRow.visibility = View.VISIBLE
             viewBinding.DefaultActionRow.visibility = View.VISIBLE
             viewBinding.DefaultAction.adapter = ArrayAdapter.createFromResource(
-                context, R.array.template_default_action_entries, R.layout.arthvexa_plan_spinner_item
+                context, R.array.template_default_action_entries, R.layout.arthvexa_default_action_item
             ).apply {
                 setDropDownViewResource(androidx.appcompat.R.layout.support_simple_spinner_dropdown_item)
+            }
+            if (context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+                val width = (280 * context.resources.displayMetrics.density).toInt()
+                viewBinding.DefaultAction.dropDownWidth = width
+                recurrenceSpinner.spinner.dropDownWidth = width
             }
             setPlannerRowVisibility(true)
             planButton.setOnClickListener {
@@ -646,7 +651,7 @@ abstract class TransactionDelegate(
         }
     }
 
-    open fun missingRecurrenceFeature() = if (prefHandler.getBoolean(
+    open fun missingRecurrenceFeature() = if (planId != null || prefHandler.getBoolean(
             PrefKey.NEW_PLAN_ENABLED,
             true
         )

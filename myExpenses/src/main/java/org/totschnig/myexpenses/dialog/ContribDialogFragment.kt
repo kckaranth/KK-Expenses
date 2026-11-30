@@ -252,7 +252,7 @@ class ContribDialogFragment : BaseDialogFragment(), View.OnClickListener,
         } ?: builder.setTitle(R.string.menu_contrib)
 
         builder.setView(dialogView)
-            .setIcon(R.mipmap.ic_launcher_alt)
+            .setIcon(R.mipmap.ic_myexpenses)
             .setPositiveButton( if (canTry) R.string.button_try else R.string.buy, null
             )
 

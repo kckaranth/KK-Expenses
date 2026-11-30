@@ -1,0 +1,9 @@
+<resources>
+    <style name="ArthvexaPlanPopupTheme" parent="">
+        <item name="popupMenuStyle">@style/ArthvexaPlanPopupMenu</item>
+        <item name="android:textColorPrimary">@color/arthvexa_on_surface</item>
+    </style>
+    <style name="ArthvexaPlanPopupMenu" parent="Widget.AppCompat.PopupMenu">
+        <item name="android:popupBackground">@drawable/arthvexa_plan_dialog_surface</item>
+    </style>
+</resources>

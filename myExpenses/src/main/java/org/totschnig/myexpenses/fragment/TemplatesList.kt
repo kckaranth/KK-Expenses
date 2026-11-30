@@ -949,7 +949,7 @@ class TemplatesList : SortableListFragment(), LoaderManager.LoaderCallbacks<Curs
                 return@setOnClickListener
             }
 
-            popup = PopupMenu(requireContext(), view).apply {
+            popup = PopupMenu(androidx.appcompat.view.ContextThemeWrapper(requireContext(), R.style.ArthvexaPlanPopupTheme), view).apply {
                 inflate(R.menu.planlist_context)
                 configureMenuInternalPlanInstances(menu, planInstance.state)
                 setOnMenuItemClickListener { item ->

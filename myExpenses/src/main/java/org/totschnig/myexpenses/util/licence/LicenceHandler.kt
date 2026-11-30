@@ -32,6 +32,7 @@ import org.totschnig.myexpenses.db2.countAccounts
 import org.totschnig.myexpenses.db2.updateNewPlanEnabled
 import org.totschnig.myexpenses.model.ContribFeature
 import org.totschnig.myexpenses.model.KKLocalAccountPolicy
+import org.totschnig.myexpenses.model.ArthvexaLocalFeaturePolicy
 import org.totschnig.myexpenses.model.CurrencyUnit
 import org.totschnig.myexpenses.preference.PrefHandler
 import org.totschnig.myexpenses.preference.PrefKey
@@ -126,7 +127,7 @@ open class LicenceHandler(
         hasAccessTo(feature) || usagesLeft(feature)
 
     fun hasAccessTo(feature: ContribFeature) =
-        feature == ContribFeature.SPLIT_TRANSACTION ||
+        ArthvexaLocalFeaturePolicy.includes(feature) ||
         isEnabledFor(feature.licenceStatus) ||
         addOnFeatures.contains(feature)
 
@@ -143,6 +144,8 @@ open class LicenceHandler(
             hasOurLicence = true
         }
         restoreAddOnFeatures()
+        prefHandler.putBoolean(PrefKey.NEW_PLAN_ENABLED, true)
+        prefHandler.putBoolean(PrefKey.NEW_SPLIT_TEMPLATE_ENABLED, true)
     }
 
     fun update() {

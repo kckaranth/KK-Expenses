@@ -485,7 +485,11 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
                 if (editorTap && ::rootBinding.isInitialized && focused is android.widget.EditText &&
                     !touchesTextInput(rootBinding.root, event.rawX.toInt(), event.rawY.toInt())) {
                     hideKeyboard()
-                    rootBinding.root.requestFocus()
+                    val root = rootBinding.root
+                    val previous = root.descendantFocusability
+                    root.descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+                    root.requestFocus()
+                    root.descendantFocusability = previous
                 }
                 editorTap = false
             }
@@ -502,7 +506,14 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
         rootBinding.TagRow.TagLabel.setText(R.string.tags)
         dateEditBinding = DateEditBinding.bind(rootBinding.root)
         methodRowBinding = MethodRowBinding.bind(rootBinding.root)
+        val openingTemplate = intent.getBooleanExtra(KEY_NEW_TEMPLATE, false) ||
+            hasCreateTemplateFromTransactionAction ||
+            (originTemplateId != 0L && !hasCreateFromTemplateAction)
+        if (openingTemplate) {
+            rootBinding.root.descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+        }
         setContentView(rootBinding.root)
+        if (openingTemplate) rootBinding.root.requestFocus()
         floatingActionButton = rootBinding.fab.CREATECOMMAND
         // Mirror the FAB state without replacing its existing click/validation path.
         val saveLabel = rootBinding.root.findViewById<TextView>(R.id.arthvexaSaveLabel)
@@ -521,7 +532,8 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
             }
         }
         // BaseActivity owns both navigation and IME bottom insets for this editor.
-        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
+            if (openingTemplate) android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN else 0)
         editorScroll.viewTreeObserver.addOnGlobalFocusChangeListener { _, focused ->
             if (focused is android.widget.EditText) {
                 focused.post {
@@ -1021,7 +1033,7 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
         if (accountsLoaded) setupListeners()
         if (isManualRecreate) {
             isManualRecreate = false
-            currentFocus?.let { focus ->
+            currentFocus?.takeIf { !isTemplate && it is android.widget.EditText }?.let { focus ->
                 focus.postDelayed({
                     showKeyboard(focus)
                 }, 100)
@@ -1159,8 +1171,12 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
             saveLabel.setTextColor(getColor(R.color.arthvexa_on_primary))
             if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
                 val density = resources.displayMetrics.density
-                rootBinding.toolbar.root.layoutParams = rootBinding.toolbar.root.layoutParams.apply { height = (64 * density).toInt() }
-                saveLabel.layoutParams = saveLabel.layoutParams.apply { height = (48 * density).toInt() }
+                rootBinding.toolbar.root.layoutParams = rootBinding.toolbar.root.layoutParams.apply { height = (56 * density).toInt() }
+                saveLabel.layoutParams = saveLabel.layoutParams.apply { height = (48 * density).toInt()
+                }
+                rootBinding.root.findViewById<TextView>(R.id.arthvexaEditHeading).minimumHeight = (32 * density).toInt()
+                rootBinding.root.findViewById<View>(R.id.arthvexaSaveActionContainer).apply {
+                    setPadding(paddingLeft, (4 * density).toInt(), paddingRight, (4 * density).toInt()) }
             }
         }
         val editHeading = rootBinding.root.findViewById<TextView>(R.id.arthvexaEditHeading)

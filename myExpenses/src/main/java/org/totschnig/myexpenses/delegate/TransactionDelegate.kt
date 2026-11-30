@@ -443,12 +443,9 @@ abstract class TransactionDelegate(
             methodRowBinding.Number.setText(transaction.referenceNumber)
         }
 
-        fillAmount(transaction.amount.amountMajor, focusAmount = host.newInstance)
+        fillAmount(transaction.amount.amountMajor, focusAmount = host.newInstance && !isMainTemplate)
         if (transaction.amount.amountMinor == 0L && transaction.type == FLAG_INCOME) {
             viewBinding.Amount.type = true
-        }
-        if (withAutoFill && isMainTemplate) {
-            viewBinding.Title.requestFocus()
         }
     }
 

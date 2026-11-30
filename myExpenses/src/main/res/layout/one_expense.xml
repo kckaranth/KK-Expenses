@@ -18,7 +18,9 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/arthvexa_background">
+    android:background="@color/arthvexa_background"
+    android:focusableInTouchMode="true"
+    android:descendantFocusability="afterDescendants">
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
@@ -598,7 +600,7 @@
                     </LinearLayout>
                 </TableRow>
 
-                <TableRow
+                <org.totschnig.myexpenses.ui.ArthvexaStackedRow
                     android:id="@+id/DefaultActionRow"
                     android:visibility="gone">
 
@@ -616,9 +618,9 @@
                         android:popupBackground="@color/arthvexa_surface_container_low"
                         android:entries="@array/template_default_action_entries" />
 
-                </TableRow>
+                </org.totschnig.myexpenses.ui.ArthvexaStackedRow>
 
-                <TableRow
+                <org.totschnig.myexpenses.ui.ArthvexaStackedRow
                     android:id="@+id/PlanRow"
                     android:visibility="gone">
 
@@ -695,7 +697,7 @@
                             app:srcCompat="@drawable/ic_menu_edit"
                             tools:ignore="UnusedAttribute" />
                     </androidx.constraintlayout.widget.ConstraintLayout>
-                </TableRow>
+                </org.totschnig.myexpenses.ui.ArthvexaStackedRow>
 
                 <TableRow
                     android:id="@+id/advanceExecutionRow"

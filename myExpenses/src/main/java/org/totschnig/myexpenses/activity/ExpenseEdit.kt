@@ -449,6 +449,50 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
         }
     }
 
+    private var editorTapX = 0f
+    private var editorTapY = 0f
+    private var editorTap = false
+
+    private fun touchesTextInput(view: View, x: Int, y: Int): Boolean {
+        if (!view.isShown) return false
+        val bounds = android.graphics.Rect()
+        if (!view.getGlobalVisibleRect(bounds) || !bounds.contains(x, y)) return false
+        if (view is android.widget.EditText && view.isEnabled) return true
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                if (touchesTextInput(view.getChildAt(index), x, y)) return true
+            }
+        }
+        return false
+    }
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        when (event.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                editorTapX = event.rawX
+                editorTapY = event.rawY
+                editorTap = true
+            }
+            android.view.MotionEvent.ACTION_MOVE -> {
+                val slop = android.view.ViewConfiguration.get(this).scaledTouchSlop
+                if (kotlin.math.abs(event.rawX - editorTapX) > slop ||
+                    kotlin.math.abs(event.rawY - editorTapY) > slop) editorTap = false
+            }
+            android.view.MotionEvent.ACTION_CANCEL,
+            android.view.MotionEvent.ACTION_POINTER_DOWN -> editorTap = false
+            android.view.MotionEvent.ACTION_UP -> {
+                val focused = currentFocus
+                if (editorTap && ::rootBinding.isInitialized && focused is android.widget.EditText &&
+                    !touchesTextInput(rootBinding.root, event.rawX.toInt(), event.rawY.toInt())) {
+                    hideKeyboard()
+                    rootBinding.root.requestFocus()
+                }
+                editorTap = false
+            }
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setHelpVariant(HELP_VARIANT_TRANSACTION, false)

@@ -173,6 +173,11 @@ class MainPreferenceFragment : BasePreferenceFragment(),
 
             override fun onBindViewHolder(holder: PreferenceViewHolder, position: Int) {
                 super.onBindViewHolder(holder, position)
+                (holder.findViewById(android.R.id.title) as? android.widget.TextView)?.apply {
+                    typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+                    maxLines = 2
+                    isSingleLine = false
+                }
                 if (!isSlideable && getItem(position)?.key == highlightedKey) {
                     holder.itemView.setBackgroundColor(
                         ResourcesCompat.getColor(resources, R.color.activatedBackground, null)

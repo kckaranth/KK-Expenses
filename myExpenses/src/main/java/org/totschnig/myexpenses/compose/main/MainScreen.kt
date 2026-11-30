@@ -355,7 +355,7 @@ fun MainScreenAdaptive(
     }
 
     @Composable
-    fun NavigationItem(label: String) {
+    fun NavigationItem(label: String, selected: Boolean = false) {
         val railOnPhonePortrait = isPhone && !isLandscape && isRail
         Text(
             label,
@@ -364,6 +364,7 @@ fun MainScreenAdaptive(
             },
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.labelMedium,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = if (railOnPhonePortrait) 2 else 1
         )
     }
@@ -428,7 +429,7 @@ fun MainScreenAdaptive(
                         selected = showHome,
                         onClick = { showHome = true; showInsights = false },
                         icon = { Icon(Icons.Default.Home, contentDescription = null) },
-                        label = { NavigationItem("Home") },
+                        label = { NavigationItem("Home", showHome) },
                     )
                     listOfNotNull(
                         Screen.Accounts,
@@ -445,7 +446,7 @@ fun MainScreenAdaptive(
                             },
                             icon = { Icon(screen.icon, contentDescription = null) },
                             label = {
-                                NavigationItem(stringResource(screen.resourceId))
+                                NavigationItem(stringResource(screen.resourceId), !showHome && !showInsights && navigator.currentDestination?.pane == screen.paneRole)
                             },
                             modifier = Modifier.testTag(screen.testTag)
                         )
@@ -457,7 +458,7 @@ fun MainScreenAdaptive(
                         selected = showInsights,
                         onClick = { showInsights = true; showHome = false },
                         icon = { Icon(Icons.Default.Insights, contentDescription = null) },
-                        label = { NavigationItem("Insights") },
+                        label = { NavigationItem("Insights", showInsights) },
                     )
                 }
 
@@ -471,7 +472,7 @@ fun MainScreenAdaptive(
                         },
                         icon = { Icon(it.painter, null) },
                         label = {
-                            NavigationItem(it.getLabel(context))
+                            NavigationItem(it.getLabel(context), it == MenuItem.WebUI && isWebUiActive)
                         },
                         modifier = Modifier.testTag(it.testTag)
                     )
@@ -484,7 +485,7 @@ fun MainScreenAdaptive(
                             onClick = { showBottomSheet = true },
                             icon = { Icon(Icons.Default.MoreHoriz, null) },
                             label = {
-                                NavigationItem(stringResource(com.android.setupwizardlib.R.string.suw_more_button_label))
+                                NavigationItem(stringResource(com.android.setupwizardlib.R.string.suw_more_button_label), showBottomSheet)
                             },
                             modifier = Modifier.testTag(TEST_TAG_NAV_OVERFLOW)
                         )

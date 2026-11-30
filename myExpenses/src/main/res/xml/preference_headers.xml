@@ -17,84 +17,106 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:my="http://schemas.android.com/apk/res-auto">
 
-    <Preference
-        android:fragment="org.totschnig.myexpenses.fragment.preferences.PreferenceDataFragment"
-        android:key="data"
-        android:title="@string/data" />
+    <PreferenceCategory android:title="@string/arthvexa_settings_general">
+        <Preference
+            android:icon="@drawable/ic_bank"
+            android:fragment="org.totschnig.myexpenses.fragment.preferences.PreferenceDataFragment"
+            android:key="data"
+            android:title="@string/data" />
 
-    <Preference
-        android:fragment="org.totschnig.myexpenses.fragment.preferences.PreferenceUiFragment"
-        android:key="ui"
-        android:title="@string/pref_category_title_ui" />
+        <Preference
+            android:icon="@drawable/ic_settings"
+            android:fragment="org.totschnig.myexpenses.fragment.preferences.PreferenceUiFragment"
+            android:key="ui"
+            android:title="@string/pref_category_title_ui" />
 
-    <Preference
-        android:fragment="org.totschnig.myexpenses.fragment.preferences.PreferencesIOFragment"
-        android:key="@string/pref_category_io_key" />
+        <Preference
+            android:icon="@drawable/ic_swap_vert"
+            android:fragment="org.totschnig.myexpenses.fragment.preferences.PreferencesIOFragment"
+            android:key="@string/pref_category_io_key" />
 
-    <Preference
-        android:fragment="org.totschnig.myexpenses.fragment.preferences.PreferencesBackupRestoreFragment"
-        android:key="@string/pref_category_backup_restore_key" />
+        <Preference
+            android:icon="@drawable/ic_archive"
+            android:fragment="org.totschnig.myexpenses.fragment.preferences.PreferencesBackupRestoreFragment"
+            android:key="@string/pref_category_backup_restore_key" />
 
-    <org.totschnig.myexpenses.preference.PopupMenuPreference
-        android:key="@string/pref_app_dir_key"
-        android:title="@string/pref_app_dir_title" />
+        <org.totschnig.myexpenses.preference.PopupMenuPreference
+            android:icon="@drawable/ic_folder"
+            android:key="@string/pref_app_dir_key"
+            android:title="@string/pref_app_dir_title" />
 
-    <MultiSelectListPreference
-        android:key="@string/pref_export_manage_files_key"
-        android:negativeButtonText="@string/menu_delete"
-        android:persistent="false"
-        android:positiveButtonText="@string/share"
-        android:title="@string/files_label"
-        my:isPreferenceVisible="false" />
+        <MultiSelectListPreference
+            android:icon="@drawable/ic_list"
+            android:key="@string/pref_export_manage_files_key"
+            android:negativeButtonText="@string/menu_delete"
+            android:persistent="false"
+            android:positiveButtonText="@string/share"
+            android:title="@string/files_label"
+            my:isPreferenceVisible="false" />
+
+    </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/pref_category_title_features">
         <Preference
+            android:icon="@drawable/ic_scan"
             android:fragment="org.totschnig.myexpenses.fragment.preferences.PreferencesOcrFragment"
             android:key="ocr"
             android:title="@string/title_scan_receipt_feature" />
         <Preference
+            android:icon="@drawable/ic_sync"
             android:fragment="org.totschnig.myexpenses.fragment.preferences.PreferencesSyncFragment"
             android:key="sync"
             android:title="@string/synchronization" />
         <Preference
+            android:icon="@drawable/ic_web"
             android:fragment="org.totschnig.myexpenses.fragment.preferences.PreferencesWebUiFragment"
             android:key="web_ui"
             android:title="@string/title_webui" />
         <Preference
+            android:icon="@drawable/ic_attachment"
             android:fragment="org.totschnig.myexpenses.fragment.preferences.PreferencesAttachPictureFragment"
             android:key="attach_picture"
             android:title="@string/contrib_feature_attach_picture_label" />
         <Preference
+            android:icon="@drawable/ic_menu_print"
             android:fragment="org.totschnig.myexpenses.fragment.preferences.PreferencesPrintFragment"
             android:key="print"
             android:title="@string/menu_print" />
         <Preference
+            android:icon="@drawable/ic_bank"
             android:key="@string/pref_banking_fints_key"
             android:title="Multibanking" />
     </PreferenceCategory>
 
 
-    <Preference
-        android:fragment="org.totschnig.myexpenses.fragment.preferences.PreferencesProtectionFragment"
-        android:key="@string/pref_category_security_key"
-        android:title="@string/security_settings_title" />
+    <PreferenceCategory android:title="@string/arthvexa_settings_support">
+        <Preference
+            android:icon="@drawable/ic_lock"
+            android:fragment="org.totschnig.myexpenses.fragment.preferences.PreferencesProtectionFragment"
+            android:key="@string/pref_category_security_key"
+            android:title="@string/security_settings_title" />
 
-    <Preference
-        android:fragment="org.totschnig.myexpenses.fragment.preferences.PreferencesFeedbackFragment"
-        android:key="feedback"
-        android:title="@string/help_and_feedback" />
+        <Preference
+            android:icon="@drawable/ic_menu_help"
+            android:fragment="org.totschnig.myexpenses.fragment.preferences.PreferencesFeedbackFragment"
+            android:key="feedback"
+            android:title="@string/help_and_feedback" />
 
-    <Preference
-        android:fragment="org.totschnig.myexpenses.fragment.preferences.PreferencesAdvancedFragment"
-        android:key="advanced"
-        android:title="@string/expand_button_title" />
+        <Preference
+            android:icon="@drawable/ic_settings"
+            android:fragment="org.totschnig.myexpenses.fragment.preferences.PreferencesAdvancedFragment"
+            android:key="advanced"
+            android:title="@string/expand_button_title" />
 
-    <Preference
-        android:key="arthvexa_about"
-        android:title="About Arthvexa"
-        android:summary="Your Finances. In Focus." />
+        <Preference
+            android:icon="@drawable/ic_account_circle"
+            android:key="arthvexa_about"
+            android:title="About Arthvexa"
+            android:summary="Your Finances. In Focus." />
 
-    <Preference
-        android:key="@string/pref_more_info_dialog_key"
-        android:title="@string/pref_more_info_dialog_title" />
+        <Preference
+            android:icon="@drawable/ic_menu_help"
+            android:key="@string/pref_more_info_dialog_key"
+            android:title="@string/pref_more_info_dialog_title" />
+    </PreferenceCategory>
 </PreferenceScreen>

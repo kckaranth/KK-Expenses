@@ -70,6 +70,11 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         pager.layoutParams = pager.layoutParams.apply { this.height = height }
     }
 
+    override fun onStart() {
+        super.onStart()
+        dialog?.window?.setBackgroundDrawable(android.graphics.Color.TRANSPARENT.toDrawable())
+    }
+
     override fun onDestroyView() {
         calendarPager = null
         super.onDestroyView()

@@ -206,6 +206,10 @@ class TemplatesList : SortableListFragment(), LoaderManager.LoaderCallbacks<Curs
         mManager = LoaderManager.getInstance(this)
         mManager.initLoader(SORTABLE_CURSOR, null, this)
         mAdapter = MyAdapter(ctx)
+        if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+            binding.list.setPadding(binding.list.paddingLeft, binding.list.paddingTop,
+                binding.list.paddingRight, (144 * resources.displayMetrics.density).toInt())
+        }
         binding.list.adapter = mAdapter
         binding.list.emptyView = binding.empty
         binding.list.setOnItemClickListener { _: AdapterView<*>?, _: View?, position: Int, id: Long ->

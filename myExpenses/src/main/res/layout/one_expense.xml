@@ -658,6 +658,7 @@
                             android:layout_height="wrap_content"
                             android:layout_gravity="center_vertical"
                             android:text="@string/recurrence_last_day_of_month"
+                            android:buttonTint="@color/arthvexa_primary"
                             android:visibility="gone"
                             app:layout_constraintBottom_toBottomOf="@id/Recurrence"
                             app:layout_constraintEnd_toEndOf="parent"
@@ -680,6 +681,8 @@
                             android:layout_height="wrap_content"
                             android:layout_gravity="center_vertical"
                             android:text="@string/plan_automatic"
+                            android:buttonTint="@color/arthvexa_primary"
+                            android:textColor="@color/arthvexa_on_surface"
                             android:visibility="gone"
                             app:layout_constraintBottom_toBottomOf="@id/PB"
                             app:layout_constraintEnd_toEndOf="@id/EditPlan"
@@ -723,13 +726,18 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:max="30"
+                            android:progressTint="@color/arthvexa_primary"
+                            android:thumbTint="@color/arthvexa_primary"
                             android:min="0" />
 
                         <TextView
                             android:id="@+id/advanceExecutionValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="0" />
+                            android:text="0"
+                            android:minWidth="32dp"
+                            android:gravity="end|center_vertical"
+                            android:textColor="@color/arthvexa_on_surface" />
                     </LinearLayout>
                 </TableRow>
             </TableLayout>

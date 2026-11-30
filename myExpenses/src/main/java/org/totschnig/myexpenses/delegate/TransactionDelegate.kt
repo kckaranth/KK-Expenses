@@ -288,6 +288,11 @@ abstract class TransactionDelegate(
         if (isMainTemplate) {
             viewBinding.TitleRow.visibility = View.VISIBLE
             viewBinding.DefaultActionRow.visibility = View.VISIBLE
+            viewBinding.DefaultAction.adapter = ArrayAdapter.createFromResource(
+                context, R.array.template_default_action_entries, R.layout.arthvexa_plan_spinner_item
+            ).apply {
+                setDropDownViewResource(androidx.appcompat.R.layout.support_simple_spinner_dropdown_item)
+            }
             setPlannerRowVisibility(true)
             planButton.setOnClickListener {
                 planId?.let {

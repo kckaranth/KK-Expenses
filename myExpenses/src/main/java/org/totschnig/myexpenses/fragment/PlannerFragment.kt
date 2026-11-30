@@ -145,7 +145,7 @@ class PlannerFragment : DialogViewBinding<PlannerFragmentBinding>() {
             .setNeutralButton(R.string.menu_create_instance_save, null)
             .create()
         alertDialog.setOnShowListener {
-            alertDialog.window?.setBackgroundDrawableResource(R.drawable.arthvexa_template_card)
+            alertDialog.window?.setBackgroundDrawableResource(R.drawable.arthvexa_plan_dialog_surface)
             alertDialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { onBulkApply() }
             configureBulkApplyButton()
 

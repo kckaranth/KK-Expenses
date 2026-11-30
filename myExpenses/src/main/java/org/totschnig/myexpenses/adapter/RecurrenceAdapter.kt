@@ -8,7 +8,7 @@ import android.widget.TextView
 import org.totschnig.myexpenses.db2.entities.Recurrence
 import org.totschnig.myexpenses.R
 
-class RecurrenceAdapter(context: Context?) : ArrayAdapter<Recurrence?>(context!!, android.R.layout.simple_spinner_item,
+class RecurrenceAdapter(context: Context?) : ArrayAdapter<Recurrence?>(context!!, R.layout.arthvexa_plan_spinner_item,
         arrayOf(Recurrence.NONE, Recurrence.ONETIME, Recurrence.DAILY, Recurrence.WEEKLY, Recurrence.MONTHLY, Recurrence.YEARLY, Recurrence.CUSTOM)) {
     private fun displayLabel(position: Int): String =
         if (getItem(position) == Recurrence.NONE) context.getString(R.string.arthvexa_no_schedule)

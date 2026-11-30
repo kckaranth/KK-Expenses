@@ -339,7 +339,7 @@ class PlanExecutor(context: Context, workerParameters: WorkerParameters) :
                                     builder.setContentIntent(resultIntent)
                                     notification = builder.build()
                                     notification.flags =
-                                        notification.flags or Notification.FLAG_NO_CLEAR
+                                        notification.flags or Notification.FLAG_NO_CLEAR or Notification.FLAG_ONLY_ALERT_ONCE
                                 }
                                 notificationManager.notify(notificationId, notification)
                             } else {

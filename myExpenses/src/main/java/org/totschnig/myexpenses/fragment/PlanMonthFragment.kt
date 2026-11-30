@@ -41,7 +41,7 @@ import org.totschnig.myexpenses.provider.KEY_ROWID
 import org.totschnig.myexpenses.provider.KEY_TEMPLATEID
 import org.totschnig.myexpenses.provider.KEY_TRANSACTIONID
 import org.totschnig.myexpenses.provider.TransactionProvider
-import org.totschnig.myexpenses.util.ColorUtils.isBrightColor
+import androidx.core.graphics.ColorUtils
 import org.totschnig.myexpenses.util.Utils
 import org.totschnig.myexpenses.util.ui.UiUtils
 import org.totschnig.myexpenses.viewmodel.PlanInstanceInfo
@@ -113,6 +113,9 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             .mutate() as GradientDrawable
         todaySelected.setColor(accountColor)
         today.setColor(surfaceColor)
+        val todayStroke = (2 * resources.displayMetrics.density).toInt().coerceAtLeast(1)
+        today.setStroke(todayStroke, ResourcesCompat.getColor(resources, R.color.arthvexa_primary, null))
+        todaySelected.setStroke(todayStroke, if (ColorUtils.calculateLuminance(accountColor or android.graphics.Color.BLACK) > 0.179) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
         stateListDrawable.addState(
             intArrayOf(android.R.attr.state_activated),
             ResourcesCompat.getColor(resources, R.color.appDefault, null).toDrawable()
@@ -368,8 +371,11 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             val dateTime = datetimeList[position]
             val calculateId = CalendarProviderProxy.calculateId(dateTime)
             val planInstanceState = getState(calculateId)
-            val brightColor = isBrightColor(requireArguments().getInt(KEY_COLOR))
-            val themeResId = if (brightColor) R.style.LightBackground else R.style.DarkBackground
+            val accountColor = requireArguments().getInt(KEY_COLOR) or android.graphics.Color.BLACK
+            val foreground = if (ColorUtils.calculateLuminance(accountColor) > 0.179) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+            val themeResId = if (foreground == android.graphics.Color.BLACK) R.style.LightBackground else R.style.DarkBackground
+            state.clearColorFilter()
+            state.alpha = 1f
             val transactionId = instance2TransactionMap[calculateId]
             if (selectedDates.contains(dateTime)) {
                 state.visibility = View.VISIBLE
@@ -410,13 +416,8 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
                             getString(R.string.plan_instance_state_cancelled)
                     }
                 }
-                text.setTextColor(
-                    ResourcesCompat.getColor(
-                        resources,
-                        if (brightColor) com.caldroid.R.color.cell_text_color else com.caldroid.R.color.cell_text_color_dark,
-                        null
-                    )
-                )
+                text.setTextColor(foreground)
+                state.setColorFilter(foreground)
                 if (!readOnly) {
                     val templatesList = requireParentFragment() as TemplatesList
                     templatesList.configureOnClickPopup(

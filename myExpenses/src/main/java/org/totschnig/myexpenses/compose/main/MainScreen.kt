@@ -783,7 +783,7 @@ private fun KKHomeDashboard(
                 ) {
                     Text(
                         "Account overview",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(
@@ -1006,9 +1006,9 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
         }
     }
     Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text("Upcoming payments", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Text("Upcoming payments", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
                 Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = if (expanded) "Collapse" else "Expand")
             }
             val plans = rows
@@ -1031,9 +1031,9 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                     if (dueToday > 0) Text("$dueToday due today", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                     if (expanded) plans.take(3).forEach { plan ->
                         val currency = accounts.firstOrNull { it.currencyUnit.code == plan.currency }?.currencyUnit
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.Top) {
                             Column(Modifier.weight(1f)) {
-                                Text(plan.title, style = MaterialTheme.typography.titleSmall)
+                                Text(plan.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
                                 Text("${plan.account} · ${plan.date}", style = MaterialTheme.typography.bodySmall)
                                 plan.overdueDate?.let { Text("Overdue since $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                                 if (plan.timestamp >= today.timeInMillis && plan.timestamp < tomorrow) Text("Due today", style = MaterialTheme.typography.bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = MaterialTheme.colorScheme.primary)

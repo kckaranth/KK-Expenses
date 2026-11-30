@@ -310,7 +310,7 @@ private fun ArthvexaMonthlyPeriodHeader(
                 Column {
                     Text(
                         if (insightsMode) "Financial analysis" else "Monthly snapshot",
-                        style = MaterialTheme.typography.titleLarge
+                        style = if (insightsMode) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                     )
                     Text(
                         monthStart.format(

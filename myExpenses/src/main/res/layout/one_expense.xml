@@ -672,6 +672,11 @@
                             android:layout_height="wrap_content"
                             android:layout_gravity="center_vertical"
                             android:visibility="gone"
+                            android:minHeight="48dp"
+                            android:layout_marginTop="4dp"
+                            android:textColor="@color/arthvexa_primary"
+                            app:strokeColor="@color/arthvexa_outline"
+                            app:strokeWidth="1dp"
                             app:layout_constraintEnd_toStartOf="@id/PlanExecution"
                             tools:ignore="MissingConstraints" />
 
@@ -681,7 +686,8 @@
                             android:layout_height="wrap_content"
                             android:layout_gravity="center_vertical"
                             android:text="@string/plan_automatic"
-                            android:buttonTint="@color/arthvexa_primary"
+                            android:buttonTint="@color/arthvexa_plan_checkbox"
+                            android:minHeight="48dp"
                             android:textColor="@color/arthvexa_on_surface"
                             android:visibility="gone"
                             app:layout_constraintBottom_toBottomOf="@id/PB"
@@ -708,7 +714,7 @@
                     </androidx.constraintlayout.widget.ConstraintLayout>
                 </org.totschnig.myexpenses.ui.ArthvexaStackedRow>
 
-                <TableRow
+                <org.totschnig.myexpenses.ui.ArthvexaStackedRow
                     android:id="@+id/advanceExecutionRow"
                     android:visibility="gone">
 
@@ -718,13 +724,18 @@
                         android:labelFor="@id/advanceExecutionSeek"
                         android:text="@string/arthvexa_advance_days" />
 
-                    <LinearLayout style="@style/ArthvexaEditorField">
+                    <LinearLayout style="@style/ArthvexaEditorField"
+                        android:gravity="center_vertical"
+                        android:background="@drawable/arthvexa_editor_card_surface"
+                        android:paddingHorizontal="12dp">
 
                         <SeekBar
                             android:id="@+id/advanceExecutionSeek"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
+                            android:minHeight="48dp"
+                            android:progressBackgroundTint="@color/arthvexa_outline_variant"
                             android:max="30"
                             android:progressTint="@color/arthvexa_primary"
                             android:thumbTint="@color/arthvexa_primary"
@@ -735,11 +746,13 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="0"
-                            android:minWidth="32dp"
+                            android:minWidth="40dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:layout_gravity="center_vertical"
                             android:gravity="end|center_vertical"
                             android:textColor="@color/arthvexa_on_surface" />
                     </LinearLayout>
-                </TableRow>
+                </org.totschnig.myexpenses.ui.ArthvexaStackedRow>
             </TableLayout>
 
         </LinearLayout>

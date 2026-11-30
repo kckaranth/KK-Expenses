@@ -84,8 +84,8 @@ class PlannerFragment : DialogViewBinding<PlannerFragmentBinding>() {
                 intArrayOf()
             ),
             intArrayOf(
-                ResourcesCompat.getColor(resources, R.color.activatedBackgroundPlanner, null),
-                ResourcesCompat.getColor(resources, R.color.cardBackground, null)
+                ResourcesCompat.getColor(resources, R.color.arthvexa_primary_container, null),
+                ResourcesCompat.getColor(resources, R.color.arthvexa_surface_container_low, null)
             )
         )
     }
@@ -145,6 +145,7 @@ class PlannerFragment : DialogViewBinding<PlannerFragmentBinding>() {
             .setNeutralButton(R.string.menu_create_instance_save, null)
             .create()
         alertDialog.setOnShowListener {
+            alertDialog.window?.setBackgroundDrawableResource(R.drawable.arthvexa_template_card)
             alertDialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { onBulkApply() }
             configureBulkApplyButton()
 
@@ -249,7 +250,7 @@ class PlannerFragment : DialogViewBinding<PlannerFragmentBinding>() {
                 amount.setTextColor(
                     ResourcesCompat.getColor(
                         resources,
-                        if (planInstance.amount.amountMinor < 0) R.color.colorExpenseOnCard else R.color.colorIncomeOnCard,
+                        if (planInstance.amount.amountMinor < 0) R.color.arthvexa_template_expense else R.color.arthvexa_template_income,
                         null
                     )
                 )

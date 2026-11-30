@@ -98,7 +98,7 @@
                 android:stretchColumns="1"
                 tools:ignore="UselessParent">
 
-                <TableRow
+                <org.totschnig.myexpenses.ui.ArthvexaStackedRow
                     android:id="@+id/TitleRow"
                     android:visibility="gone">
 
@@ -118,7 +118,7 @@
                         android:layout_height="wrap_content"
                         android:inputType="textCapSentences"
                         android:maxLines="1" />
-                </TableRow>
+                </org.totschnig.myexpenses.ui.ArthvexaStackedRow>
 
                 <org.totschnig.myexpenses.ui.ArthvexaStackedRow android:id="@+id/AccountRow"
                     android:paddingHorizontal="0dp"

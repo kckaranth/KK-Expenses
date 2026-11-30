@@ -1112,6 +1112,15 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
         val label = getString(if (isTemplate && !isSplitPart) R.string.arthvexa_save_template else R.string.arthvexa_save_transaction)
         saveLabel.text = label
         saveLabel.contentDescription = label
+        if (isTemplate && !isSplitPart) {
+            saveLabel.backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.arthvexa_primary))
+            saveLabel.setTextColor(getColor(R.color.arthvexa_on_primary))
+            if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+                val density = resources.displayMetrics.density
+                rootBinding.toolbar.root.layoutParams = rootBinding.toolbar.root.layoutParams.apply { height = (56 * density).toInt() }
+                saveLabel.layoutParams = saveLabel.layoutParams.apply { height = (48 * density).toInt() }
+            }
+        }
         val editHeading = rootBinding.root.findViewById<TextView>(R.id.arthvexaEditHeading)
         if (withTypeSpinner) {
             editHeading.visibility = View.GONE

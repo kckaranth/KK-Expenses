@@ -56,6 +56,9 @@ class DebtOverview : DebtActivity() {
         val binding = ActivityComposeBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setupToolbar()
+        toolbar.setBackgroundColor(getColor(R.color.arthvexa_background))
+        toolbar.setTitleTextColor(getColor(R.color.arthvexa_on_surface))
+        toolbar.navigationIcon?.mutate()?.setTint(getColor(R.color.arthvexa_on_surface))
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 debtViewModel.pdfResult.collectPrintResult()

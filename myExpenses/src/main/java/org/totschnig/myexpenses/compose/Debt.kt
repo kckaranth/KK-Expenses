@@ -64,8 +64,8 @@ fun DebtCard(
     onShare: (DebtViewModel.ExportFormat) -> Unit,
     onTransactionClick: (Long) -> Unit,
 ) {
-    val cornerSize = 8.dp
-    val horizontalPadding = dimensionResource(id = R.dimen.padding_main_screen) - cornerSize
+    val cornerSize = 14.dp
+    val horizontalPadding = dimensionResource(id = R.dimen.padding_main_screen)
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -73,7 +73,8 @@ fun DebtCard(
             .animateContentSize()
             .clickable(onClick = { expanded.value = !expanded.value }),
         shape = RoundedCornerShape(cornerSize),
-        colors = CardDefaults.cardColors(containerColor = colorResource(id = R.color.cardBackground))
+        border = androidx.compose.foundation.BorderStroke(1.dp, colorResource(R.color.arthvexa_outline_variant)),
+        colors = CardDefaults.cardColors(containerColor = colorResource(id = R.color.arthvexa_surface_container_low))
     ) {
         DebtRenderer(
             debt,

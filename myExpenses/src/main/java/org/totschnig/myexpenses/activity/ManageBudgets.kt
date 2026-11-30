@@ -6,6 +6,11 @@ import android.view.Menu
 import android.view.MenuItem
 import androidx.activity.viewModels
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.res.colorResource
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -86,6 +91,9 @@ class ManageBudgets : ProtectedFragmentActivity() {
         }
         setContentView(binding.root)
         setupToolbar(true)
+        toolbar.setBackgroundColor(getColor(R.color.arthvexa_background))
+        toolbar.setTitleTextColor(getColor(R.color.arthvexa_on_surface))
+        toolbar.navigationIcon?.mutate()?.setTint(getColor(R.color.arthvexa_on_surface))
         injector.inject(viewModel)
         setTitle(R.string.menu_budget)
         binding.composeView.setContent {
@@ -338,12 +346,16 @@ fun BudgetItem(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .background(colorResource(R.color.arthvexa_surface_container_low), RoundedCornerShape(14.dp))
+            .border(1.dp, colorResource(R.color.arthvexa_outline_variant), RoundedCornerShape(14.dp))
             .semantics { isTraversalGroup = true }
             .clickable(onClick = onClick)) {
         Text(
             modifier = padding
                 .align(Alignment.CenterHorizontally)
                 .padding(top = 4.dp),
+            style = MaterialTheme.typography.titleMedium,
             text = if (grouping == BudgetListViewModel.Grouping.Grouping && budget.grouping != Grouping.NONE)
                 budget.title else budget.titleComplete(context)
         )

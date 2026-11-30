@@ -173,6 +173,7 @@ class MainPreferenceFragment : BasePreferenceFragment(),
 
             override fun onBindViewHolder(holder: PreferenceViewHolder, position: Int) {
                 super.onBindViewHolder(holder, position)
+                stylePreferenceText(holder, getItem(position))
                 (holder.findViewById(android.R.id.title) as? android.widget.TextView)?.apply {
                     typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
                     maxLines = 2

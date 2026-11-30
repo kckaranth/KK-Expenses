@@ -90,6 +90,9 @@ abstract class BasePreferenceFragment : PreferenceFragmentCompat(),
             val horizontalPadding = (8 * resources.displayMetrics.density).toInt()
             updatePadding(left = horizontalPadding, right = horizontalPadding)
             clipToPadding = false
+            isScrollbarFadingEnabled = true
+            scrollBarDefaultDelayBeforeFade = 500
+            scrollBarFadeDuration = 250
             ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
                 val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
 
@@ -101,6 +104,23 @@ abstract class BasePreferenceFragment : PreferenceFragmentCompat(),
             }
         }
     }
+
+    protected fun stylePreferenceText(holder: androidx.preference.PreferenceViewHolder, preference: Preference?) {
+        if (preference !is androidx.preference.PreferenceCategory) return
+        (holder.findViewById(android.R.id.title) as? android.widget.TextView)?.apply {
+            setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.arthvexa_primary))
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            textSize = 14f
+        }
+    }
+
+    override fun onCreateAdapter(preferenceScreen: androidx.preference.PreferenceScreen): RecyclerView.Adapter<*> =
+        object : androidx.preference.PreferenceGroupAdapter(preferenceScreen) {
+            override fun onBindViewHolder(holder: androidx.preference.PreferenceViewHolder, position: Int) {
+                super.onBindViewHolder(holder, position)
+                stylePreferenceText(holder, getItem(position))
+            }
+        }
 
     override fun onViewStateRestored(savedInstanceState: Bundle?) {
         super.onViewStateRestored(savedInstanceState)

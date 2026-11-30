@@ -123,6 +123,18 @@ class PreferenceActivity : SyncBackendSetupActivity(), ContribIFace,
             TwoPanePreference.newInstance(intent.getStringExtra(KEY_INITIAL_SCREEN))
         }
         setupToolbar()
+        val background = androidx.core.content.ContextCompat.getColor(this, R.color.arthvexa_background)
+        val foreground = androidx.core.content.ContextCompat.getColor(this, R.color.arthvexa_on_surface)
+        findViewById<android.view.View>(android.R.id.content).setBackgroundColor(background)
+        toolbar.setBackgroundColor(background)
+        toolbar.setTitleTextColor(foreground)
+        toolbar.navigationIcon?.mutate()?.setTint(foreground)
+        val light = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK !=
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = light
+            isAppearanceLightNavigationBars = light
+        }
         title = getString(R.string.settings_label)
         observeLicenceApiResult()
         if (calledFromSystemSettings) {

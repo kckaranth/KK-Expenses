@@ -646,7 +646,7 @@ fun MainScreenAdaptive(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(com.android.setupwizardlib.R.string.suw_more_button_label), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                Text(stringResource(com.android.setupwizardlib.R.string.suw_more_button_label), style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                 menuConfig
                     .forEach {
                         Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
@@ -658,7 +658,7 @@ fun MainScreenAdaptive(
                                         showBottomSheet = false
                                         it.onMenuItemClicked()
                                     },
-                                headlineContent = { Text(it.getLabel(LocalContext.current), style = MaterialTheme.typography.titleSmall) },
+                                headlineContent = { Text(it.getLabel(LocalContext.current), style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)) },
                                 leadingContent = {
                                     Icon(
                                         if (it == MenuItem.WebUI) {

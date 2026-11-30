@@ -45,8 +45,6 @@ import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.PopupMenu.OnMenuItemClickListener
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.app.ActivityCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.content.IntentCompat
 import androidx.core.os.BundleCompat
 import androidx.lifecycle.Lifecycle
@@ -185,6 +183,8 @@ const val HELP_VARIANT_SPLIT_PART_TRANSFER = "splitPartTransfer"
  */
 open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFace,
     ConfirmationDialogListener, ExchangeRateEdit.Host, OnCriterionDialogDismissedListener {
+    override val drawToBottomEdge: Boolean = false
+
     private lateinit var rootBinding: OneExpenseBinding
     private lateinit var dateEditBinding: DateEditBinding
     private lateinit var methodRowBinding: MethodRowBinding
@@ -476,19 +476,17 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
                 )
             }
         }
-        val baseActionBottomPadding = saveActionContainer.paddingBottom
-        ViewCompat.setOnApplyWindowInsetsListener(saveActionContainer) { view, insets ->
-            // With adjustResize, the IME reduces the available window height. Do not
-            // add IME height as padding, which would displace the entire action bar.
-            val navigationInset = if (insets.isVisible(WindowInsetsCompat.Type.ime())) 0
-                else insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-            val bottom = baseActionBottomPadding + navigationInset
-            if (view.paddingBottom != bottom) {
-                view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, bottom)
+        // BaseActivity owns both navigation and IME bottom insets for this editor.
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        editorScroll.viewTreeObserver.addOnGlobalFocusChangeListener { _, focused ->
+            if (focused is android.widget.EditText) {
+                focused.post {
+                    if (focused.hasFocus()) {
+                        focused.requestRectangleOnScreen(android.graphics.Rect(0, 0, focused.width, focused.height), false)
+                    }
+                }
             }
-            insets
         }
-        ViewCompat.requestApplyInsets(saveActionContainer)
 
         // Keep the original FAB as the authoritative action, but show one visual button.
         floatingActionButton.alpha = 0f
@@ -1117,7 +1115,7 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
             saveLabel.setTextColor(getColor(R.color.arthvexa_on_primary))
             if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
                 val density = resources.displayMetrics.density
-                rootBinding.toolbar.root.layoutParams = rootBinding.toolbar.root.layoutParams.apply { height = (56 * density).toInt() }
+                rootBinding.toolbar.root.layoutParams = rootBinding.toolbar.root.layoutParams.apply { height = (64 * density).toInt() }
                 saveLabel.layoutParams = saveLabel.layoutParams.apply { height = (48 * density).toInt() }
             }
         }

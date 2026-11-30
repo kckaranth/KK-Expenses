@@ -49,9 +49,9 @@
         android:id="@+id/edit_container"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:clipToPadding="false"
+        android:clipToPadding="true"
         android:fillViewport="true"
-        android:paddingBottom="32dp"
+        android:paddingBottom="12dp"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
         <LinearLayout
@@ -59,7 +59,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingBottom="160dp">
+            android:paddingBottom="12dp">
 
         <!-- Expense and Income shortcuts for normal transactions only. Transfer and Split use the toolbar operation Spinner. -->
         <LinearLayout
@@ -138,6 +138,7 @@
 
                     <Spinner
                         android:id="@+id/Account"
+                        android:popupBackground="@color/arthvexa_surface_container_low"
                         style="@style/ArthvexaEditorField"
                         android:background="@drawable/arthvexa_editor_card_surface"
                         android:paddingHorizontal="14dp"
@@ -262,6 +263,7 @@
 
                     <Spinner
                         android:id="@+id/TransferAccount"
+                        android:popupBackground="@color/arthvexa_surface_container_low"
                         style="@style/ArthvexaEditorField"
                         android:layout_width="match_parent"
                         android:layout_height="52dp"
@@ -608,7 +610,9 @@
 
                     <Spinner
                         android:id="@+id/DefaultAction"
-                        style="@style/ArthvexaEditorLabel"
+                        style="@style/ArthvexaEditorField"
+                        android:background="@drawable/arthvexa_editor_card_surface"
+                        android:paddingHorizontal="12dp"
                         android:popupBackground="@color/arthvexa_surface_container_low"
                         android:entries="@array/template_default_action_entries" />
 
@@ -624,7 +628,10 @@
                         android:labelFor="@id/Recurrence"
                         android:text="@string/plan" />
 
-                    <androidx.constraintlayout.widget.ConstraintLayout style="@style/ArthvexaEditorField">
+                    <androidx.constraintlayout.widget.ConstraintLayout
+                        style="@style/ArthvexaEditorField"
+                        android:background="@drawable/arthvexa_editor_card_surface"
+                        android:paddingHorizontal="12dp">
 
                         <Spinner
                             android:id="@+id/Recurrence"

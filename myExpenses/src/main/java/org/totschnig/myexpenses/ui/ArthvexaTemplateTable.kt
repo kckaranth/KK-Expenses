@@ -5,6 +5,7 @@ import android.util.AttributeSet
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TableLayout
+import android.widget.TableRow
 import org.totschnig.myexpenses.R
 
 /** Pairs compatible stacked rows without reparenting editor controls. */
@@ -13,15 +14,16 @@ class ArthvexaTemplateTable(context: Context, attrs: AttributeSet?) : TableLayou
         set(value) { if (field != value) { field = value; requestLayout() } }
     private data class Slot(val view: View, val x: Int, val y: Int)
     private val slots = mutableListOf<Slot>()
-    private var grid = false
+    private var customLayout = false
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
         slots.clear()
         val density = resources.displayMetrics.density
         val width = measuredWidth - paddingLeft - paddingRight
-        grid = templateLayout && layoutDirection == View.LAYOUT_DIRECTION_LTR && resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE && width >= 560 * density
-        if (!grid) return
+        customLayout = templateLayout
+        if (!customLayout) return
+        val grid = layoutDirection == View.LAYOUT_DIRECTION_LTR && resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE && width >= 560 * density
         val gap = (12 * density).toInt()
         val half = (width - gap) / 2
         val visible = (0 until childCount).map { getChildAt(it) }.filter { it.visibility != View.GONE }
@@ -39,7 +41,7 @@ class ArthvexaTemplateTable(context: Context, attrs: AttributeSet?) : TableLayou
         while (i < visible.size) {
             val a = visible[i]
             val b = visible.getOrNull(i + 1)
-            val pair = a is ArthvexaStackedRow && b is ArthvexaStackedRow &&
+            val pair = grid && a is ArthvexaStackedRow && b is ArthvexaStackedRow &&
                 ((a.id == R.id.TitleRow && b.id == R.id.AccountRow) ||
                  (a.id == R.id.PayeeRow && b.id == R.id.CategoryRow))
             if (pair && b != null) {
@@ -48,6 +50,7 @@ class ArthvexaTemplateTable(context: Context, attrs: AttributeSet?) : TableLayou
                 y += maxOf(place(a, paddingLeft), place(b, paddingLeft + half + gap))
                 i += 2
             } else {
+                if (a is ArthvexaStackedRow || a is ArthvexaTemplateAmountRow) measureRow(a, width)
                 y += place(a, paddingLeft)
                 i++
             }
@@ -56,10 +59,48 @@ class ArthvexaTemplateTable(context: Context, attrs: AttributeSet?) : TableLayou
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-        if (!grid) { super.onLayout(changed, l, t, r, b); return }
+        if (!customLayout) { super.onLayout(changed, l, t, r, b); return }
         for (slot in slots) {
             val v = slot.view
             v.layout(slot.x, slot.y, slot.x + v.measuredWidth, slot.y + v.measuredHeight)
         }
+    }
+}
+
+/** Preserve TableRow identity for TransferDelegate; only ordinary templates use
+ * explicit single-child measurement, independent of TableLayout column widths. */
+class ArthvexaTemplateAmountRow(context: Context, attrs: AttributeSet?) : TableRow(context, attrs) {
+    private val explicitWidth: Boolean
+        get() = (parent as? ArthvexaTemplateTable)?.templateLayout == true
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        if (!explicitWidth || View.MeasureSpec.getMode(widthMeasureSpec) != View.MeasureSpec.EXACTLY || childCount != 1) {
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            return
+        }
+        val child = getChildAt(0)
+        val lp = child.layoutParams as ViewGroup.MarginLayoutParams
+        val width = View.MeasureSpec.getSize(widthMeasureSpec)
+        val inner = (width - paddingLeft - paddingRight - lp.leftMargin - lp.rightMargin).coerceAtLeast(0)
+        if (child.visibility != View.GONE) {
+            child.measure(View.MeasureSpec.makeMeasureSpec(inner, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        }
+        val height = paddingTop + paddingBottom +
+            (if (child.visibility == View.GONE) 0 else child.measuredHeight + lp.topMargin + lp.bottomMargin)
+        setMeasuredDimension(width, View.resolveSize(height, heightMeasureSpec))
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        if (!explicitWidth || childCount != 1) {
+            super.onLayout(changed, l, t, r, b)
+            return
+        }
+        val child = getChildAt(0)
+        if (child.visibility == View.GONE) return
+        val lp = child.layoutParams as ViewGroup.MarginLayoutParams
+        val x = paddingLeft + lp.leftMargin
+        val y = paddingTop + lp.topMargin
+        child.layout(x, y, x + child.measuredWidth, y + child.measuredHeight)
     }
 }

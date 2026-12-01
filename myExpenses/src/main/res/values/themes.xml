@@ -55,6 +55,26 @@ along with My Expenses.  If not, see <http://www.gnu.org/licenses/>.
 
     <style name="EditDialog" parent="EditDialogBase" />
 
+    <!-- Template-only palette: retain EditDialog window behavior without dynamic account colors. -->
+    <style name="ArthvexaTemplateEditDialog" parent="EditDialog">
+        <item name="colorPrimary">@color/arthvexa_primary</item>
+        <item name="colorOnPrimary">@color/arthvexa_on_primary</item>
+        <item name="colorPrimaryContainer">@color/arthvexa_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/arthvexa_on_primary_container</item>
+        <item name="colorSurface">@color/arthvexa_template_field_surface</item>
+        <item name="colorOnSurface">@color/arthvexa_on_surface</item>
+        <item name="colorSurfaceVariant">@color/arthvexa_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/arthvexa_on_surface_variant</item>
+        <item name="colorOutline">@color/arthvexa_outline</item>
+        <item name="colorOutlineVariant">@color/arthvexa_outline_variant</item>
+        <item name="colorControlNormal">@color/arthvexa_outline</item>
+        <item name="colorControlActivated">@color/arthvexa_primary</item>
+        <item name="android:colorAccent">@color/arthvexa_primary</item>
+        <item name="android:textColorPrimary">@color/arthvexa_on_surface</item>
+        <item name="android:textColorSecondary">@color/arthvexa_on_surface_variant</item>
+        <item name="android:textColorHint">@color/arthvexa_editor_hint</item>
+    </style>
+
     <style name="EditDialogBase" parent="Theme.Material3.DayNight.DialogWhenLarge">
         <item name="colorPrimaryDark">?colorSurface</item>
         <item name="windowActionModeOverlay">true</item>

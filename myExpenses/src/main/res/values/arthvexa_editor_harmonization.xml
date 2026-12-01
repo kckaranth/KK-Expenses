@@ -6,4 +6,5 @@
     <color name="arthvexa_editor_outline">#AAC8BC</color>
     <color name="arthvexa_editor_hint">#63786E</color>
     <color name="arthvexa_editor_save_text">#083B32</color>
+    <color name="arthvexa_template_field_surface">#F8FCF9</color>
 </resources>

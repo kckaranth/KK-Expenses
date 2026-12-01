@@ -505,6 +505,7 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
     override val useDynamicActivityColors: Boolean get() = !openingTemplateEditor
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (openingTemplateEditor) setTheme(R.style.ArthvexaTemplateEditDialog)
         super.onCreate(savedInstanceState)
         setHelpVariant(HELP_VARIANT_TRANSACTION, false)
         rootBinding = OneExpenseBinding.inflate(LayoutInflater.from(this))
@@ -1171,8 +1172,8 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
         val label = getString(if (isTemplate && !isSplitPart) R.string.arthvexa_save_template else R.string.arthvexa_save_transaction)
         saveLabel.text = label
         saveLabel.contentDescription = label
+        rootBinding.Table.templateLayout = isTemplate && !isSplitPart && operationType == TYPE_TRANSACTION
         if (isTemplate && !isSplitPart) {
-            rootBinding.Table.templateLayout = true
             val density = resources.displayMetrics.density
             val labelIds = intArrayOf(R.id.TitleLabel, R.id.AccountLabel, R.id.AmountLabel,
                 R.id.PayeeLabel, R.id.CategoryLabel, R.id.CommentLabel, R.id.DefaultActionLabel,
@@ -1182,6 +1183,33 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
                     minimumHeight = (24 * density).toInt()
                     layoutParams = layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
                     setPadding(paddingLeft, (2 * density).toInt(), paddingRight, (2 * density).toInt())
+                }
+            }
+            if (rootBinding.Table.templateLayout) {
+                val rows = intArrayOf(R.id.TitleRow, R.id.AccountRow, R.id.PayeeRow, R.id.CategoryRow)
+                rows.forEach { id ->
+                    val row = rootBinding.root.findViewById<ViewGroup>(id)
+                    row.setPadding(row.paddingLeft, 0, row.paddingRight, 0)
+                    for (index in 0 until row.childCount) {
+                        val child = row.getChildAt(index)
+                        val lp = child.layoutParams as ViewGroup.MarginLayoutParams
+                        lp.topMargin = 0
+                        lp.bottomMargin = 0
+                        child.layoutParams = lp
+                        if (index == 0) {
+                            child.minimumHeight = (28 * density).toInt()
+                        } else {
+                            child.minimumHeight = (52 * density).toInt()
+                            if (id == R.id.CategoryRow) {
+                                child.setPadding(child.paddingLeft, 0, child.paddingRight, 0)
+                            }
+                        }
+                    }
+                }
+                rootBinding.Category.apply {
+                    setInsetTop(0)
+                    setInsetBottom(0)
+                    minimumHeight = (52 * density).toInt()
                 }
             }
             rootBinding.Title.minimumHeight = (52 * density).toInt()

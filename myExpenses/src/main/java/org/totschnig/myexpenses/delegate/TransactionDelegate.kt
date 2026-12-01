@@ -298,6 +298,7 @@ abstract class TransactionDelegate(
             }
             if (context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
                 val width = (280 * context.resources.displayMetrics.density).toInt()
+                viewBinding.Account.dropDownWidth = width
                 viewBinding.DefaultAction.dropDownWidth = width
                 recurrenceSpinner.spinner.dropDownWidth = width
             }
@@ -1058,6 +1059,7 @@ abstract class TransactionDelegate(
         planExecutionButton.isVisible = visibility
         viewBinding.advanceExecutionRow.isVisible = visibility
         viewBinding.DefaultActionRow.isVisible = !visibility
+        viewBinding.root.findViewById<View>(R.id.arthvexaScheduleActionHint).isVisible = visibility && isMainTemplate
     }
 
     open fun onSaveInstanceState(outState: Bundle) {

@@ -497,6 +497,13 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
         return super.dispatchTouchEvent(event)
     }
 
+    private val openingTemplateEditor: Boolean
+        get() = intent.getBooleanExtra(KEY_NEW_TEMPLATE, false) ||
+            hasCreateTemplateFromTransactionAction ||
+            (originTemplateId != 0L && !hasCreateFromTemplateAction)
+
+    override val useDynamicActivityColors: Boolean get() = !openingTemplateEditor
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setHelpVariant(HELP_VARIANT_TRANSACTION, false)
@@ -506,9 +513,7 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
         rootBinding.TagRow.TagLabel.setText(R.string.tags)
         dateEditBinding = DateEditBinding.bind(rootBinding.root)
         methodRowBinding = MethodRowBinding.bind(rootBinding.root)
-        val openingTemplate = intent.getBooleanExtra(KEY_NEW_TEMPLATE, false) ||
-            hasCreateTemplateFromTransactionAction ||
-            (originTemplateId != 0L && !hasCreateFromTemplateAction)
+        val openingTemplate = openingTemplateEditor
         if (openingTemplate) {
             rootBinding.root.descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
         }
@@ -1167,6 +1172,27 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
         saveLabel.text = label
         saveLabel.contentDescription = label
         if (isTemplate && !isSplitPart) {
+            rootBinding.Table.templateLayout = true
+            val density = resources.displayMetrics.density
+            val labelIds = intArrayOf(R.id.TitleLabel, R.id.AccountLabel, R.id.AmountLabel,
+                R.id.PayeeLabel, R.id.CategoryLabel, R.id.CommentLabel, R.id.DefaultActionLabel,
+                R.id.PlanLabel, R.id.advanceExecutionLabel)
+            labelIds.forEach { id ->
+                rootBinding.root.findViewById<TextView>(id)?.apply {
+                    minimumHeight = (24 * density).toInt()
+                    layoutParams = layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
+                    setPadding(paddingLeft, (2 * density).toInt(), paddingRight, (2 * density).toInt())
+                }
+            }
+            rootBinding.Title.minimumHeight = (52 * density).toInt()
+            rootBinding.DefaultAction.minimumHeight = (52 * density).toInt()
+            val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+            val income = getColor(R.color.arthvexa_template_income)
+            val expense = getColor(R.color.arthvexa_template_expense)
+            amountInput.typeButton.thumbTintList = android.content.res.ColorStateList(states, intArrayOf(income, expense))
+            amountInput.typeButton.trackTintList = android.content.res.ColorStateList(states,
+                intArrayOf((income and 0x00ffffff) or 0x4d000000, (expense and 0x00ffffff) or 0x4d000000))
+
             findViewById<View>(android.R.id.content).setBackgroundColor(getColor(R.color.arthvexa_editor_header_surface))
             val heading = rootBinding.root.findViewById<TextView>(R.id.arthvexaEditHeading)
             heading.setBackgroundColor(getColor(R.color.arthvexa_editor_header_surface))

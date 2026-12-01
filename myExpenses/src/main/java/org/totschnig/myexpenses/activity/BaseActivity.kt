@@ -443,6 +443,8 @@ abstract class BaseActivity : AppCompatActivity(), MessageDialogFragment.Message
         )
     }
 
+    protected open val useDynamicActivityColors: Boolean get() = true
+
     private val contentColor: Int
         get() = if (canUseContentColor)
             color.takeIf { it != 0 } ?: intent.getIntExtra(KEY_COLOR, 0)
@@ -459,7 +461,7 @@ abstract class BaseActivity : AppCompatActivity(), MessageDialogFragment.Message
         }
 
         StateSaver.restoreInstanceState(this, savedInstanceState)
-        DynamicColors.applyToActivityIfAvailable(
+        if (useDynamicActivityColors) DynamicColors.applyToActivityIfAvailable(
             this,
             DynamicColorsOptions.Builder().apply {
                 contentColor.takeIf { it != 0 }?.let { setContentBasedSource(it) }
@@ -1426,6 +1428,7 @@ abstract class BaseActivity : AppCompatActivity(), MessageDialogFragment.Message
 
     val canUseContentColor: Boolean by lazy {
         when {
+            !useDynamicActivityColors -> false
             Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU -> false
             !prefHandler.getBoolean(PrefKey.CONTENT_BASED_COLORS, true) -> false
             else -> uiConfigIsSafe

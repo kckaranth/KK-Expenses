@@ -1195,4 +1195,5 @@
     <string name="arthvexa_next_occurrence">Next calendar occurrence: %1$s</string>
     <string name="arthvexa_settings_general">General</string>
     <string name="arthvexa_settings_support">Security and support</string>
+    <string name="arthvexa_schedule_action_hint">Scheduled plans use automatic execution or manual calendar actions. Default action applies to templates without a schedule.</string>
 </resources>

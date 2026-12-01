@@ -1180,6 +1180,7 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
                 R.id.PlanLabel, R.id.advanceExecutionLabel)
             labelIds.forEach { id ->
                 rootBinding.root.findViewById<TextView>(id)?.apply {
+                    setTextColor(getColor(R.color.arthvexa_on_surface_variant))
                     minimumHeight = (24 * density).toInt()
                     layoutParams = layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
                     setPadding(paddingLeft, (2 * density).toInt(), paddingRight, (2 * density).toInt())
@@ -1198,6 +1199,9 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
                         child.layoutParams = lp
                         if (index == 0) {
                             child.minimumHeight = (28 * density).toInt()
+                            child.layoutParams = child.layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
+                            child.setPadding(child.paddingLeft, 0, child.paddingRight, 0)
+                            (child as? TextView)?.gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.START
                         } else {
                             child.minimumHeight = (52 * density).toInt()
                             if (id == R.id.CategoryRow) {
@@ -1241,7 +1245,7 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
                 rootBinding.toolbar.root.minimumHeight = (56 * density).toInt()
                 saveLabel.layoutParams = saveLabel.layoutParams.apply { height = (48 * density).toInt()
                 }
-                rootBinding.root.findViewById<TextView>(R.id.arthvexaEditHeading).minimumHeight = (32 * density).toInt()
+                rootBinding.root.findViewById<TextView>(R.id.arthvexaEditHeading).minimumHeight = (28 * density).toInt()
                 rootBinding.root.findViewById<View>(R.id.arthvexaSaveActionContainer).apply {
                     setPadding(paddingLeft, (4 * density).toInt(), paddingRight, (4 * density).toInt()) }
             }

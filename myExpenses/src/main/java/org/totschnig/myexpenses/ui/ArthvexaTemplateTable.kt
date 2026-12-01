@@ -17,6 +17,13 @@ class ArthvexaTemplateTable(context: Context, attrs: AttributeSet?) : TableLayou
     private var customLayout = false
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        for (index in 0 until childCount) {
+            (getChildAt(index) as? ArthvexaStackedRow)?.apply {
+                pairedLabelHeight = 0
+                pairedControlHeight = 0
+                forceLayout()
+            }
+        }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
         slots.clear()
         val density = resources.displayMetrics.density
@@ -47,6 +54,19 @@ class ArthvexaTemplateTable(context: Context, attrs: AttributeSet?) : TableLayou
             if (pair && b != null) {
                 measureRow(a, half)
                 measureRow(b, half)
+                val first = a as ArthvexaStackedRow
+                val second = b as ArthvexaStackedRow
+                if (first.childCount == 2 && second.childCount == 2 &&
+                    (0..1).all { first.getChildAt(it).visibility != View.GONE && second.getChildAt(it).visibility != View.GONE }) {
+                    val labelHeight = maxOf(first.getChildAt(0).measuredHeight, second.getChildAt(0).measuredHeight)
+                    val controlHeight = maxOf(first.getChildAt(1).measuredHeight, second.getChildAt(1).measuredHeight)
+                    for (row in listOf(first, second)) {
+                        row.pairedLabelHeight = labelHeight
+                        row.pairedControlHeight = controlHeight
+                        row.forceLayout()
+                        measureRow(row, half)
+                    }
+                }
                 y += maxOf(place(a, paddingLeft), place(b, paddingLeft + half + gap))
                 i += 2
             } else {

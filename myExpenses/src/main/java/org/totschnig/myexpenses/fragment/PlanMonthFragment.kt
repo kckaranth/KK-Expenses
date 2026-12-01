@@ -374,6 +374,8 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             val accountColor = requireArguments().getInt(KEY_COLOR) or android.graphics.Color.BLACK
             val foreground = if (ColorUtils.calculateLuminance(accountColor) > 0.179) android.graphics.Color.BLACK else android.graphics.Color.WHITE
             val themeResId = if (foreground == android.graphics.Color.BLACK) R.style.LightBackground else R.style.DarkBackground
+            text.setTypeface(text.typeface, android.graphics.Typeface.NORMAL)
+            text.paintFlags = text.paintFlags and android.graphics.Paint.STRIKE_THRU_TEXT_FLAG.inv()
             state.clearColorFilter()
             state.alpha = 1f
             val transactionId = instance2TransactionMap[calculateId]
@@ -417,6 +419,11 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
                     }
                 }
                 text.setTextColor(foreground)
+                when (planInstanceState) {
+                    PlanInstanceState.APPLIED -> text.setTypeface(text.typeface, android.graphics.Typeface.BOLD)
+                    PlanInstanceState.CANCELLED -> text.paintFlags = text.paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
+                    PlanInstanceState.OPEN -> Unit
+                }
                 state.setColorFilter(foreground)
                 if (!readOnly) {
                     val templatesList = requireParentFragment() as TemplatesList

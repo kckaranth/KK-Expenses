@@ -17,6 +17,9 @@ class ArthvexaStackedRow @JvmOverloads constructor(
     attrs: AttributeSet? = null
 ) : TableRow(context, attrs) {
 
+    internal var pairedLabelHeight = 0
+    internal var pairedControlHeight = 0
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val available = (View.MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight)
             .coerceAtLeast(0)
@@ -37,6 +40,17 @@ class ArthvexaStackedRow @JvmOverloads constructor(
                 ),
                 childHeight
             )
+            val pairedHeight = when (i) {
+                0 -> pairedLabelHeight
+                1 -> pairedControlHeight
+                else -> 0
+            }
+            if (pairedHeight > child.measuredHeight) {
+                child.measure(
+                    View.MeasureSpec.makeMeasureSpec(child.measuredWidth, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(pairedHeight, View.MeasureSpec.EXACTLY)
+                )
+            }
             totalHeight += child.measuredHeight + lp.topMargin + lp.bottomMargin
         }
         val resolvedWidth = View.resolveSize(

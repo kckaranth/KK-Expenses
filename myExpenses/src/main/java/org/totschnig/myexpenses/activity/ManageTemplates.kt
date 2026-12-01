@@ -53,6 +53,7 @@ class ManageTemplates : ProtectedFragmentActivity(), ConfirmationDialogListener,
         setupToolbar()
         val surface = ContextCompat.getColor(this, R.color.arthvexa_background)
         val foreground = ContextCompat.getColor(this, R.color.arthvexa_on_surface)
+        findViewById<android.view.View>(android.R.id.content).setBackgroundColor(surface)
         toolbar.setBackgroundColor(surface)
         toolbar.setTitleTextColor(foreground)
         toolbar.navigationIcon?.mutate()?.setTint(foreground)

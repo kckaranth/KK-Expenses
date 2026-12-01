@@ -1171,14 +1171,23 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
             val heading = rootBinding.root.findViewById<TextView>(R.id.arthvexaEditHeading)
             heading.setBackgroundColor(getColor(R.color.arthvexa_editor_header_surface))
             heading.setTextColor(getColor(R.color.arthvexa_on_surface))
+            // Keep the separate heading measured for its actual text, including font scaling.
+            heading.layoutParams = heading.layoutParams.apply {
+                height = ViewGroup.LayoutParams.WRAP_CONTENT
+            }
             saveLabel.backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.arthvexa_primary))
             saveLabel.setTextColor(getColor(R.color.arthvexa_on_primary))
             if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
                 val density = resources.displayMetrics.density
-                rootBinding.toolbar.root.layoutParams = rootBinding.toolbar.root.layoutParams.apply { height = (48 * density).toInt() }
+                // Keep the branded toolbar at its previously working landscape height.
+                // A 48dp fixed height clips the logo on some devices.
+                rootBinding.toolbar.root.layoutParams = rootBinding.toolbar.root.layoutParams.apply {
+                    height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                }
+                rootBinding.toolbar.root.minimumHeight = (56 * density).toInt()
                 saveLabel.layoutParams = saveLabel.layoutParams.apply { height = (48 * density).toInt()
                 }
-                rootBinding.root.findViewById<TextView>(R.id.arthvexaEditHeading).minimumHeight = (28 * density).toInt()
+                rootBinding.root.findViewById<TextView>(R.id.arthvexaEditHeading).minimumHeight = (32 * density).toInt()
                 rootBinding.root.findViewById<View>(R.id.arthvexaSaveActionContainer).apply {
                     setPadding(paddingLeft, (4 * density).toInt(), paddingRight, (4 * density).toInt()) }
             }
@@ -1460,6 +1469,7 @@ open class ExpenseEdit : AmountActivity<TransactionEditViewModel>(), ContribIFac
      * calls the activity for selecting (and managing) categories
      */
     fun startSelectCategory() {
+        if (isTemplate) hideKeyboard()
         categorySelectionLauncher.launch(
             Intent(this, ManageCategories::class.java).apply {
                 forwardDataEntryFromWidget(this)

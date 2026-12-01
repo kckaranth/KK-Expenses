@@ -169,6 +169,17 @@ class ManageCategories : ProtectedFragmentActivity(),
         floatingActionButton = binding.fab.CREATECOMMAND
         setContentView(binding.root)
         setupToolbar(true)
+        val surface = getColor(R.color.arthvexa_background)
+        val foreground = getColor(R.color.arthvexa_on_surface)
+        binding.root.setBackgroundColor(surface)
+        findViewById<android.view.View>(android.R.id.content).setBackgroundColor(surface)
+        toolbar.setBackgroundColor(surface)
+        toolbar.setTitleTextColor(foreground)
+        toolbar.navigationIcon?.mutate()?.setTint(foreground)
+        floatingActionButton.backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.arthvexa_primary))
+        floatingActionButton.imageTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.arthvexa_on_primary))
+        window.statusBarColor = surface
+        window.navigationBarColor = surface
         injector.inject(viewModel)
         val (helpVariant, title) = when (action) {
             Action.MANAGE ->

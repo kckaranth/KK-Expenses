@@ -685,6 +685,8 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_gravity="center_vertical"
+                            android:layout_marginStart="8dp"
+                            android:drawablePadding="4dp"
                             android:text="@string/plan_automatic"
                             android:button="@drawable/arthvexa_plan_check_state"
                             android:buttonTint="@null"

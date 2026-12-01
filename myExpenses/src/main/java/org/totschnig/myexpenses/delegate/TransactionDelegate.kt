@@ -288,6 +288,9 @@ abstract class TransactionDelegate(
         if (isMainTemplate) {
             viewBinding.TitleRow.visibility = View.VISIBLE
             viewBinding.DefaultActionRow.visibility = View.VISIBLE
+            viewBinding.DefaultAction.setPopupBackgroundResource(R.drawable.arthvexa_template_popup_surface)
+            recurrenceSpinner.spinner.setPopupBackgroundResource(R.drawable.arthvexa_template_popup_surface)
+            viewBinding.Account.setPopupBackgroundResource(R.drawable.arthvexa_template_popup_surface)
             viewBinding.DefaultAction.adapter = ArrayAdapter.createFromResource(
                 context, R.array.template_default_action_entries, R.layout.arthvexa_default_action_item
             ).apply {

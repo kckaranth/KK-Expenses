@@ -311,6 +311,7 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
                 val calendar = Calendar.getInstance()
                 data.moveToFirst()
                 clearSelectedDates()
+                dateTime2TimeStampMap.clear()
                 while (!data.isAfterLast) {
                     val timeInMillis = data.getLong(
                         data.getColumnIndexOrThrow(CalendarContract.Instances.BEGIN)
@@ -372,7 +373,17 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             val calculateId = CalendarProviderProxy.calculateId(dateTime)
             val planInstanceState = getState(calculateId)
             val accountColor = requireArguments().getInt(KEY_COLOR) or android.graphics.Color.BLACK
-            val foreground = if (ColorUtils.calculateLuminance(accountColor) > 0.179) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+            val today = CalendarHelper.convertDateToDateTime(java.util.Date())
+            val overdue = planInstanceState == PlanInstanceState.OPEN && dateTime.lt(today)
+            val surface = ResourcesCompat.getColor(resources, R.color.arthvexa_surface_container_low, null)
+            val accent = if (overdue) android.graphics.Color.rgb(210, 90, 75) else accountColor
+            val strength = when (planInstanceState) {
+                PlanInstanceState.APPLIED -> 0.62f
+                PlanInstanceState.CANCELLED -> 0.12f
+                PlanInstanceState.OPEN -> if (overdue) 0.24f else 0.28f
+            }
+            val cellColor = ColorUtils.blendARGB(surface, accent, if (dateTime.month != displayedMonth) strength * 0.65f else strength)
+            val foreground = if (ColorUtils.calculateLuminance(cellColor) > 0.179) android.graphics.Color.BLACK else android.graphics.Color.WHITE
             val themeResId = if (foreground == android.graphics.Color.BLACK) R.style.LightBackground else R.style.DarkBackground
             text.setTypeface(text.typeface, android.graphics.Typeface.NORMAL)
             text.paintFlags = text.paintFlags and (android.graphics.Paint.STRIKE_THRU_TEXT_FLAG or android.graphics.Paint.UNDERLINE_TEXT_FLAG).inv()
@@ -381,6 +392,14 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             frameLayout.setOnClickListener(null)
             val transactionId = instance2TransactionMap[calculateId]
             if (selectedDates.contains(dateTime)) {
+                val density = resources.displayMetrics.density
+                val rounded = GradientDrawable().apply {
+                    setColor(cellColor)
+                    cornerRadius = 6 * density
+                    setStroke((density * if (dateTime == today) 2 else 1).toInt().coerceAtLeast(1),
+                        if (dateTime == today) foreground else accountColor)
+                }
+                frameLayout.background = android.graphics.drawable.InsetDrawable(rounded, density.toInt().coerceAtLeast(1))
                 state.visibility = View.VISIBLE
                 when (planInstanceState) {
                     PlanInstanceState.OPEN -> {
@@ -424,8 +443,7 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
                     PlanInstanceState.APPLIED -> text.setTypeface(text.typeface, android.graphics.Typeface.BOLD)
                     PlanInstanceState.CANCELLED -> text.paintFlags = text.paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
                     PlanInstanceState.OPEN -> {
-                        val today = CalendarHelper.convertDateToDateTime(java.util.Date())
-                        if (dateTime.lt(today)) text.paintFlags = text.paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+                        if (overdue) text.paintFlags = text.paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
                     }
                 }
                 state.setColorFilter(foreground)

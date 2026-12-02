@@ -193,7 +193,7 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         }
         view.clipToOutline = true
         val legend = TextView(requireContext()).apply {
-            text = "… ${getString(R.string.plan_instance_state_open)}   ✓ ${getString(R.string.plan_instance_state_applied)}   × ${getString(R.string.plan_instance_state_cancelled)}"
+            text = "… ${getString(R.string.plan_instance_state_open)}   ✓ ${getString(R.string.plan_instance_state_applied)}   × ${getString(R.string.plan_instance_state_cancelled)}\n${getString(R.string.arthvexa_calendar_date_legend)}"
             setTextColor(foreground)
             textSize = 12f
             gravity = android.view.Gravity.CENTER
@@ -355,11 +355,11 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
     }
 
     private inner class CaldroidCustomAdapter(
-        context: Context?, month: Int, year: Int,
+        context: Context?, private val displayedMonth: Int, year: Int,
         caldroidData: Map<String?, Any?>?,
         extraData: Map<String?, Any?>?
     ) : CaldroidGridAdapter(
-        context, month, year, caldroidData,
+        context, displayedMonth, year, caldroidData,
         extraData
     ) {
         override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
@@ -375,9 +375,10 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             val foreground = if (ColorUtils.calculateLuminance(accountColor) > 0.179) android.graphics.Color.BLACK else android.graphics.Color.WHITE
             val themeResId = if (foreground == android.graphics.Color.BLACK) R.style.LightBackground else R.style.DarkBackground
             text.setTypeface(text.typeface, android.graphics.Typeface.NORMAL)
-            text.paintFlags = text.paintFlags and android.graphics.Paint.STRIKE_THRU_TEXT_FLAG.inv()
+            text.paintFlags = text.paintFlags and (android.graphics.Paint.STRIKE_THRU_TEXT_FLAG or android.graphics.Paint.UNDERLINE_TEXT_FLAG).inv()
             state.clearColorFilter()
             state.alpha = 1f
+            frameLayout.setOnClickListener(null)
             val transactionId = instance2TransactionMap[calculateId]
             if (selectedDates.contains(dateTime)) {
                 state.visibility = View.VISIBLE
@@ -422,9 +423,16 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
                 when (planInstanceState) {
                     PlanInstanceState.APPLIED -> text.setTypeface(text.typeface, android.graphics.Typeface.BOLD)
                     PlanInstanceState.CANCELLED -> text.paintFlags = text.paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
-                    PlanInstanceState.OPEN -> Unit
+                    PlanInstanceState.OPEN -> {
+                        val today = CalendarHelper.convertDateToDateTime(java.util.Date())
+                        if (dateTime.lt(today)) text.paintFlags = text.paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+                    }
                 }
                 state.setColorFilter(foreground)
+                if (dateTime.month != displayedMonth) {
+                    val style = if (planInstanceState == PlanInstanceState.APPLIED) android.graphics.Typeface.BOLD_ITALIC else android.graphics.Typeface.ITALIC
+                    text.setTypeface(text.typeface, style)
+                }
                 if (!readOnly) {
                     val templatesList = requireParentFragment() as TemplatesList
                     templatesList.configureOnClickPopup(

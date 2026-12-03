@@ -64,13 +64,36 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         val offset = (first.get(java.util.Calendar.DAY_OF_WEEK) - weekStart + 7) % 7
         val weeks = (offset + first.getActualMaximum(java.util.Calendar.DAY_OF_MONTH) + 6) / 7
         val density = resources.displayMetrics.density
-        // Reserve space for the full grid, including library cell decorations.
-        // The outer scroll container handles short windows without clipping dates.
+        // Match the square-cell grid's actual measured row height when available.
         val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        val rowHeight = if (landscape) (36 * density).toInt() else maxOf((36 * density).toInt(), (calendarWidthPx + 6) / 7)
-        val height = weeks.coerceIn(4, 6) * rowHeight + (12 * density).toInt()
+        val spacing = kotlin.math.ceil(density.toDouble()).toInt()
+        val rowHeight = if (landscape) (36 * density).toInt() else (calendarWidthPx + 6) / 7
+        val height = weeks.coerceIn(4, 6) * (rowHeight + spacing) + 2 * spacing
         pager.layoutParams = pager.layoutParams.apply { this.height = height }
         pager.requestLayout()
+        pager.post {
+            if (calendarPager !== pager || this.month != month || this.year != year) return@post
+            fun visibleGrid(node: View): android.widget.GridView? {
+                if (node is android.widget.GridView && node.childCount > 0) return node
+                if (node is ViewGroup) {
+                    for (i in 0 until node.childCount) {
+                        val child = node.getChildAt(i)
+                        if (child.visibility == View.VISIBLE && child.right > node.scrollX && child.left < node.scrollX + node.width) {
+                            visibleGrid(child)?.let { return it }
+                        }
+                    }
+                }
+                return null
+            }
+            val grid = visibleGrid(pager) ?: return@post
+            val row = grid.getChildAt(0).height
+            if (row <= 0) return@post
+            val measured = weeks.coerceIn(4, 6) * row + (weeks.coerceIn(4, 6) - 1) * grid.verticalSpacing + grid.paddingTop + grid.paddingBottom
+            if (measured > 0 && pager.layoutParams.height != measured) {
+                pager.layoutParams = pager.layoutParams.apply { this.height = measured }
+                pager.requestLayout()
+            }
+        }
     }
 
     override fun onStart() {
@@ -182,6 +205,15 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         val surface = ResourcesCompat.getColor(resources, R.color.arthvexa_surface_container_low, null)
         val foreground = ResourcesCompat.getColor(resources, R.color.arthvexa_on_surface, null)
         fun styleHeader(node: View) {
+            if (node is android.widget.GridView) { node.setBackgroundColor(surface); return }
+            if (node is android.widget.AdapterView<*>) {
+                node.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                    for (i in 0 until node.childCount) {
+                        (node.getChildAt(i) as? TextView)?.setTextColor(foreground)
+                    }
+                }
+                return
+            }
             if (node is android.widget.AdapterView<*> || node.javaClass.name.contains("ViewPager") || node is Toolbar) return
             if (node is android.widget.ImageButton || node is android.widget.Button) return
             if (node is ViewGroup) {
@@ -203,7 +235,7 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             setTextColor(foreground)
             textSize = 12f
             gravity = android.view.Gravity.CENTER
-            val pad = (3 * resources.displayMetrics.density).toInt()
+            val pad = (4 * resources.displayMetrics.density).toInt()
             setPadding(pad, pad, pad, pad)
         }
         // Caldroid's pager needs a finite height even when its parent scrolls.
@@ -213,6 +245,7 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         val calendarWidth = (minOf(if (landscape) 380 else 320, resources.configuration.screenWidthDp - 32).coerceAtLeast(1) * density).toInt()
         calendarWidthPx = calendarWidth
         fun boundPager(node: View) {
+            if (node is android.widget.GridView) node.setBackgroundColor(surface)
             if (node.javaClass.name.contains("ViewPager")) {
                 calendarPager = node
                 node.layoutParams = node.layoutParams.apply {
@@ -225,10 +258,8 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         }
         boundPager(view)
         resizeCalendarPager(month, year)
-        if (landscape) {
-            toolbar.minimumHeight = (40 * density).toInt()
-            toolbar.layoutParams = toolbar.layoutParams.apply { height = (40 * density).toInt() }
-        }
+        toolbar.minimumHeight = (40 * density).toInt()
+        toolbar.layoutParams = toolbar.layoutParams.apply { height = (40 * density).toInt() }
         val content = android.widget.LinearLayout(requireContext()).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             background = GradientDrawable().apply {
@@ -253,8 +284,8 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
                 cornerRadius = 16 * density
             }
             clipToOutline = true
-            addView(scroll, android.widget.LinearLayout.LayoutParams(-1, -2, 1f))
-            addView(legend, android.widget.LinearLayout.LayoutParams(-1, -2))
+            content.addView(legend, android.widget.LinearLayout.LayoutParams(-1, -2))
+            addView(scroll, android.widget.LinearLayout.LayoutParams(-1, -2))
         }
     }
 
@@ -395,7 +426,7 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             val cellColor = ColorUtils.blendARGB(surface, accent, if (dateTime.month != displayedMonth) strength * 0.65f else strength)
             val foreground = if (ColorUtils.calculateLuminance(cellColor) > 0.179) android.graphics.Color.BLACK else android.graphics.Color.WHITE
             val themeResId = if (foreground == android.graphics.Color.BLACK) R.style.LightBackground else R.style.DarkBackground
-            text.setTypeface(text.typeface, android.graphics.Typeface.NORMAL)
+            text.setTypeface(text.typeface, if (dateTime.month != displayedMonth) android.graphics.Typeface.ITALIC else android.graphics.Typeface.NORMAL)
             text.paintFlags = text.paintFlags and (android.graphics.Paint.STRIKE_THRU_TEXT_FLAG or android.graphics.Paint.UNDERLINE_TEXT_FLAG).inv()
             state.clearColorFilter()
             state.alpha = 1f

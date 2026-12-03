@@ -68,7 +68,7 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         // room for library padding; never shrink to a partially visible child.
         val rowHeight = calendarRowHeight()
         val spacing = kotlin.math.ceil(density.toDouble()).toInt()
-        val height = weeks.coerceIn(4, 6) * (rowHeight + 2 * spacing) + 4 * spacing
+        val height = weeks.coerceIn(4, 6) * (rowHeight + 2 * spacing) + 2 * spacing
         if (pager.layoutParams.height != height) {
             pager.layoutParams = pager.layoutParams.apply { this.height = height }
             pager.requestLayout()
@@ -195,12 +195,25 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
                 node.verticalSpacing = 0
                 node.horizontalSpacing = 0
                 node.setPadding(0, 0, 0, 0)
+                node.isVerticalScrollBarEnabled = false
+                node.isHorizontalScrollBarEnabled = false
+                node.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                    for (i in 0 until node.childCount) {
+                        (node.getChildAt(i) as? TextView)?.apply {
+                            setTextColor(foreground)
+                            setTypeface(typeface, android.graphics.Typeface.BOLD)
+                        }
+                    }
+                }
                 return
             }
             if (node is android.widget.AdapterView<*>) {
                 node.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
                     for (i in 0 until node.childCount) {
-                        (node.getChildAt(i) as? TextView)?.setTextColor(foreground)
+                        (node.getChildAt(i) as? TextView)?.apply {
+                            setTextColor(foreground)
+                            setTypeface(typeface, android.graphics.Typeface.BOLD)
+                        }
                     }
                 }
                 return
@@ -224,6 +237,10 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         val legend = TextView(requireContext()).apply {
             text = "… ${getString(R.string.plan_instance_state_open)}   ✓ ${getString(R.string.plan_instance_state_applied)}   × ${getString(R.string.plan_instance_state_cancelled)}\n${getString(R.string.arthvexa_calendar_date_legend)}"
             setTextColor(foreground)
+            val styled = android.text.SpannableString(text)
+            val firstLineEnd = text.indexOf('\n').let { if (it < 0) text.length else it }
+            styled.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, firstLineEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            text = styled
             textSize = 12f
             gravity = android.view.Gravity.CENTER
             val pad = (4 * resources.displayMetrics.density).toInt()
@@ -403,6 +420,8 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             (parent as? android.widget.GridView)?.let { grid ->
                 if (grid.verticalSpacing != 0) grid.verticalSpacing = 0
                 if (grid.horizontalSpacing != 0) grid.horizontalSpacing = 0
+                grid.isVerticalScrollBarEnabled = false
+                grid.isHorizontalScrollBarEnabled = false
                 grid.setBackgroundColor(ResourcesCompat.getColor(resources, R.color.arthvexa_surface_container_low, null))
             }
             val state = frameLayout.findViewById<ImageView>(R.id.state)
@@ -546,12 +565,14 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
                 state.visibility = View.GONE
                 frameLayout.setOnClickListener(null)
             }
-            frameLayout.contentDescription = text.text.toString() +
+            frameLayout.contentDescription = java.text.DateFormat.getDateInstance(java.text.DateFormat.FULL).format(
+                java.util.Calendar.getInstance().apply { set(dateTime.year, dateTime.month - 1, dateTime.day) }.time
+            ) + (if (dateTime == today) ", " + getString(R.string.arthvexa_calendar_today) else "") +
                 if (selectedDates.contains(dateTime)) ", " + when (planInstanceState) {
-                    PlanInstanceState.OPEN -> getString(R.string.plan_instance_state_open)
+                    PlanInstanceState.OPEN -> getString(if (overdue) R.string.arthvexa_calendar_overdue else R.string.plan_instance_state_open)
                     PlanInstanceState.APPLIED -> getString(R.string.plan_instance_state_applied)
                     PlanInstanceState.CANCELLED -> getString(R.string.plan_instance_state_cancelled)
-                } else ""
+                } else if (planInstanceState == PlanInstanceState.APPLIED) ", " + getString(R.string.arthvexa_calendar_orphan) else ", " + getString(R.string.arthvexa_calendar_no_occurrence)
             return frameLayout
         }
 

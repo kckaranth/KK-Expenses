@@ -1006,7 +1006,7 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
         }
     }
     Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth().then(Modifier.clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { expanded = !expanded }), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text("Upcoming payments", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
                 Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = if (expanded) "Collapse" else "Expand")
@@ -1037,14 +1037,14 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                                 Text("${plan.account} · ${plan.date}", style = MaterialTheme.typography.bodySmall)
                                 plan.overdueDate?.let { Text("Overdue since $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                                 if (plan.timestamp >= today.timeInMillis && plan.timestamp < tomorrow) Text("Due today", style = MaterialTheme.typography.bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = MaterialTheme.colorScheme.primary)
-                                Text(if (plan.automatic) "Automatic execution" else "Manual execution", color = if (plan.automatic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                                Text(if (plan.automatic) "Automatic execution" else "Manual · calendar action", color = if (plan.automatic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                             }
                             if (currency != null) Text((if (plan.transfer) "Transfer · " else "") + formatter.convAmount(plan.amount, currency), color = if (plan.transfer) MaterialTheme.colorScheme.onSurface else colorResource(if (plan.amount < 0) R.color.arthvexa_template_expense else R.color.arthvexa_template_income))
                         }
                     }
                     if (expanded && plans.size > 3) Text("Showing 3 of ${plans.size} plans", style = MaterialTheme.typography.bodySmall)
-                    if (expanded) Text("Transfers excluded. Occurrence dates may differ from payment dates.", style = MaterialTheme.typography.bodySmall)
-                    if (expanded && overdue > 0) Text("31-day overdue lookback. Past overdue entries excluded from totals.", style = MaterialTheme.typography.bodySmall)
+                    if (expanded) Text("Totals exclude transfers. Occurrence and payment dates may differ.", style = MaterialTheme.typography.bodySmall)
+                    if (expanded && overdue > 0) Text("Overdue lookback: 31 days. Past overdue entries excluded from totals.", style = MaterialTheme.typography.bodySmall)
                     plans.filterNot { it.transfer }.groupBy { it.currency }.forEach { (code, group) ->
                         val currency = accounts.firstOrNull { it.currencyUnit.code == code }?.currencyUnit
                         if (currency != null) {

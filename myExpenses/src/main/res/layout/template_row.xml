@@ -21,8 +21,8 @@
     android:background="@drawable/arthvexa_template_card"
     android:orientation="horizontal"
     android:paddingHorizontal="@dimen/general_padding"
-    android:paddingTop="14dp"
-    android:paddingBottom="14dp">
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp">
 
     <ImageView
         android:id="@+id/Plan"
@@ -60,6 +60,7 @@
 
     <TextView
         android:id="@+id/Category"
+        android:textSize="13sp"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="6dp"
@@ -115,6 +116,7 @@
 
     <TextView
         android:id="@+id/Amount"
+        android:textSize="15sp"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:paddingHorizontal="5dp"

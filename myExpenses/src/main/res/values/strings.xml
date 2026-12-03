@@ -1196,5 +1196,9 @@
     <string name="arthvexa_settings_general">General</string>
     <string name="arthvexa_settings_support">Security and support</string>
     <string name="arthvexa_schedule_action_hint">Scheduled plans run automatically or via calendar actions. Default action is for unscheduled templates.</string>
-    <string name="arthvexa_calendar_date_legend">Underlined / coral: past open · Bold: applied · Italic: adjacent month</string>
+    <string name="arthvexa_calendar_date_legend">Coral / underline: overdue · Italic: adjacent month</string>
+    <string name="arthvexa_calendar_today">Today</string>
+    <string name="arthvexa_calendar_overdue">Overdue</string>
+    <string name="arthvexa_calendar_orphan">Applied transaction without scheduled occurrence</string>
+    <string name="arthvexa_calendar_no_occurrence">No occurrence</string>
 </resources>

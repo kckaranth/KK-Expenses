@@ -1009,7 +1009,7 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth().then(Modifier.clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { expanded = !expanded }), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text("Upcoming payments", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
-                Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = if (expanded) "Collapse" else "Expand")
+                Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = if (expanded) "Collapse upcoming payments" else "Expand upcoming payments")
             }
             val plans = rows
             val today = java.util.Calendar.getInstance().apply {
@@ -1029,7 +1029,8 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                     if (overdue > 0) Text("$overdue overdue ${if (overdue == 1) "plan" else "plans"}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
                     val dueToday = plans.count { it.timestamp >= today.timeInMillis && it.timestamp < tomorrow }
                     if (dueToday > 0) Text("$dueToday due today", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                    if (expanded) plans.take(3).forEach { plan ->
+                    if (expanded) plans.take(3).forEachIndexed { index, plan ->
+                        if (index > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
                         val currency = accounts.firstOrNull { it.currencyUnit.code == plan.currency }?.currencyUnit
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.Top) {
                             Column(Modifier.weight(1f)) {
@@ -1043,8 +1044,8 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                         }
                     }
                     if (expanded && plans.size > 3) Text("Showing 3 of ${plans.size} plans", style = MaterialTheme.typography.bodySmall)
-                    if (expanded) Text("Totals exclude transfers. Occurrence and payment dates may differ.", style = MaterialTheme.typography.bodySmall)
-                    if (expanded && overdue > 0) Text("Overdue lookback: 31 days. Past overdue entries excluded from totals.", style = MaterialTheme.typography.bodySmall)
+                    if (expanded) Text("Excludes transfers. Dates shown are calendar occurrences.", style = MaterialTheme.typography.bodySmall)
+                    if (expanded && overdue > 0) Text("Overdue: last 31 days. Past occurrences excluded from totals.", style = MaterialTheme.typography.bodySmall)
                     plans.filterNot { it.transfer }.groupBy { it.currency }.forEach { (code, group) ->
                         val currency = accounts.firstOrNull { it.currencyUnit.code == code }?.currencyUnit
                         if (currency != null) {

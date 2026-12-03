@@ -64,7 +64,6 @@ import org.totschnig.myexpenses.activity.EDIT_REQUEST
 import org.totschnig.myexpenses.activity.ExpenseEdit
 import org.totschnig.myexpenses.activity.ManageTemplates
 import org.totschnig.myexpenses.activity.ProtectedFragmentActivity
-import org.totschnig.myexpenses.compose.transactions.COMMENT_SEPARATOR
 import org.totschnig.myexpenses.databinding.TemplatesListBinding
 import org.totschnig.myexpenses.db2.Repository
 import org.totschnig.myexpenses.db2.entities.Template
@@ -733,14 +732,14 @@ class TemplatesList : SortableListFragment(), LoaderManager.LoaderCallbacks<Curs
                 ssb = SpannableStringBuilder(comment)
                 ssb.setSpan(StyleSpan(Typeface.ITALIC), 0, comment.length, 0)
                 catText = if (catText.isEmpty()) ssb else
-                    TextUtils.concat(catText, COMMENT_SEPARATOR, ssb)
+                    TextUtils.concat(catText, " · ", ssb)
             }
             val payee = cursor.getStringOrNull(KEY_PAYEE_NAME)
             if (!payee.isNullOrEmpty()) {
                 ssb = SpannableStringBuilder(payee)
                 ssb.setSpan(UnderlineSpan(), 0, payee.length, 0)
                 catText = if (catText.isEmpty()) ssb else
-                    TextUtils.concat(catText, COMMENT_SEPARATOR, ssb)
+                    TextUtils.concat(catText, " · ", ssb)
             }
             tv2.text = catText
             view.findViewById<TextView>(R.id.arthvexaTemplateAccount).text = cursor.getStringIfExists(KEY_ACCOUNT_LABEL).orEmpty()

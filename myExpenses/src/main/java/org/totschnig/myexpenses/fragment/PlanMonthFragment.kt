@@ -226,6 +226,7 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             } else if (node is TextView && node !is android.widget.Button && !node.isClickable) {
                 node.setTextColor(foreground)
                 node.setBackgroundColor(surface)
+                node.setTypeface(node.typeface, android.graphics.Typeface.BOLD)
             }
         }
         styleHeader(view)

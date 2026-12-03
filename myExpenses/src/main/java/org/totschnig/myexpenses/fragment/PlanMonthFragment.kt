@@ -64,15 +64,21 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         val offset = (first.get(java.util.Calendar.DAY_OF_WEEK) - weekStart + 7) % 7
         val weeks = (offset + first.getActualMaximum(java.util.Calendar.DAY_OF_MONTH) + 6) / 7
         val density = resources.displayMetrics.density
+        // Reserve space for the full grid, including library cell decorations.
+        // The outer scroll container handles short windows without clipping dates.
         val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        val rowHeight = if (landscape) (32 * density).toInt() else ((calendarWidthPx + 6) / 7)
-        val height = weeks * rowHeight + (if (landscape) 2 * density else 16 * density).toInt()
+        val rowHeight = if (landscape) (36 * density).toInt() else maxOf((36 * density).toInt(), (calendarWidthPx + 6) / 7)
+        val height = weeks.coerceIn(4, 6) * rowHeight + (12 * density).toInt()
         pager.layoutParams = pager.layoutParams.apply { this.height = height }
+        pager.requestLayout()
     }
 
     override fun onStart() {
         super.onStart()
-        dialog?.window?.setBackgroundDrawable(android.graphics.Color.TRANSPARENT.toDrawable())
+        dialog?.window?.apply {
+            setBackgroundDrawable(android.graphics.Color.TRANSPARENT.toDrawable())
+            setLayout(calendarWidthPx, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
     }
 
     override fun onDestroyView() {
@@ -197,14 +203,14 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             setTextColor(foreground)
             textSize = 12f
             gravity = android.view.Gravity.CENTER
-            val pad = (4 * resources.displayMetrics.density).toInt()
+            val pad = (3 * resources.displayMetrics.density).toInt()
             setPadding(pad, pad, pad, pad)
         }
         // Caldroid's pager needs a finite height even when its parent scrolls.
         // Keep the original calendar hierarchy and its listeners intact.
         val density = resources.displayMetrics.density
         val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        val calendarWidth = (minOf(if (landscape) 340 else 280, resources.configuration.screenWidthDp - 32).coerceAtLeast(1) * density).toInt()
+        val calendarWidth = (minOf(if (landscape) 380 else 320, resources.configuration.screenWidthDp - 32).coerceAtLeast(1) * density).toInt()
         calendarWidthPx = calendarWidth
         fun boundPager(node: View) {
             if (node.javaClass.name.contains("ViewPager")) {
@@ -376,7 +382,11 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             val today = CalendarHelper.convertDateToDateTime(java.util.Date())
             val overdue = planInstanceState == PlanInstanceState.OPEN && dateTime.lt(today)
             val surface = ResourcesCompat.getColor(resources, R.color.arthvexa_surface_container_low, null)
-            val accent = if (overdue) android.graphics.Color.rgb(210, 90, 75) else accountColor
+            val accent = when {
+                overdue -> android.graphics.Color.rgb(210, 90, 75)
+                planInstanceState == PlanInstanceState.CANCELLED -> ResourcesCompat.getColor(resources, R.color.arthvexa_on_surface, null)
+                else -> accountColor
+            }
             val strength = when (planInstanceState) {
                 PlanInstanceState.APPLIED -> 0.62f
                 PlanInstanceState.CANCELLED -> 0.12f
@@ -397,7 +407,7 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
                     setColor(cellColor)
                     cornerRadius = 6 * density
                     setStroke((density * if (dateTime == today) 2 else 1).toInt().coerceAtLeast(1),
-                        if (dateTime == today) foreground else accountColor)
+                        if (dateTime == today) foreground else accent)
                 }
                 frameLayout.background = android.graphics.drawable.InsetDrawable(rounded, density.toInt().coerceAtLeast(1))
                 state.visibility = View.VISIBLE

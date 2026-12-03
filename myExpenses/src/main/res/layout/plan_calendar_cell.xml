@@ -16,10 +16,10 @@
 
     <ImageView
         android:id="@+id/state"
-        android:layout_width="14dp"
-        android:layout_height="14dp"
+        android:layout_width="12dp"
+        android:layout_height="12dp"
         android:layout_gravity="bottom|end"
-        android:layout_marginEnd="@dimen/plan_calendar_state_margin"
-        android:layout_marginBottom="@dimen/plan_calendar_state_margin"
+        android:layout_marginEnd="3dp"
+        android:layout_marginBottom="3dp"
         tools:ignore="ContentDescription" />
 </com.roomorama.caldroid.CellView>

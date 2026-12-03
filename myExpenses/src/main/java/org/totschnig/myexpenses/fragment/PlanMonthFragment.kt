@@ -64,36 +64,21 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         val offset = (first.get(java.util.Calendar.DAY_OF_WEEK) - weekStart + 7) % 7
         val weeks = (offset + first.getActualMaximum(java.util.Calendar.DAY_OF_MONTH) + 6) / 7
         val density = resources.displayMetrics.density
-        // Match the square-cell grid's actual measured row height when available.
-        val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        // Cell height is explicit in the adapter. Reserve the complete grid plus
+        // room for library padding; never shrink to a partially visible child.
+        val rowHeight = calendarRowHeight()
         val spacing = kotlin.math.ceil(density.toDouble()).toInt()
-        val rowHeight = if (landscape) (36 * density).toInt() else (calendarWidthPx + 6) / 7
-        val height = weeks.coerceIn(4, 6) * (rowHeight + spacing) + 2 * spacing
-        pager.layoutParams = pager.layoutParams.apply { this.height = height }
-        pager.requestLayout()
-        pager.post {
-            if (calendarPager !== pager || this.month != month || this.year != year) return@post
-            fun visibleGrid(node: View): android.widget.GridView? {
-                if (node is android.widget.GridView && node.childCount > 0) return node
-                if (node is ViewGroup) {
-                    for (i in 0 until node.childCount) {
-                        val child = node.getChildAt(i)
-                        if (child.visibility == View.VISIBLE && child.right > node.scrollX && child.left < node.scrollX + node.width) {
-                            visibleGrid(child)?.let { return it }
-                        }
-                    }
-                }
-                return null
-            }
-            val grid = visibleGrid(pager) ?: return@post
-            val row = grid.getChildAt(0).height
-            if (row <= 0) return@post
-            val measured = weeks.coerceIn(4, 6) * row + (weeks.coerceIn(4, 6) - 1) * grid.verticalSpacing + grid.paddingTop + grid.paddingBottom
-            if (measured > 0 && pager.layoutParams.height != measured) {
-                pager.layoutParams = pager.layoutParams.apply { this.height = measured }
-                pager.requestLayout()
-            }
+        val height = weeks.coerceIn(4, 6) * (rowHeight + 2 * spacing) + 4 * spacing
+        if (pager.layoutParams.height != height) {
+            pager.layoutParams = pager.layoutParams.apply { this.height = height }
+            pager.requestLayout()
         }
+    }
+
+    private fun calendarRowHeight(): Int {
+        val density = resources.displayMetrics.density
+        val fontScale = resources.configuration.fontScale.coerceAtLeast(1f)
+        return kotlin.math.ceil(34 * density * fontScale).toInt()
     }
 
     override fun onStart() {
@@ -205,7 +190,13 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         val surface = ResourcesCompat.getColor(resources, R.color.arthvexa_surface_container_low, null)
         val foreground = ResourcesCompat.getColor(resources, R.color.arthvexa_on_surface, null)
         fun styleHeader(node: View) {
-            if (node is android.widget.GridView) { node.setBackgroundColor(surface); return }
+            if (node is android.widget.GridView) {
+                node.setBackgroundColor(surface)
+                node.verticalSpacing = 0
+                node.horizontalSpacing = 0
+                node.setPadding(0, 0, 0, 0)
+                return
+            }
             if (node is android.widget.AdapterView<*>) {
                 node.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
                     for (i in 0 until node.childCount) {
@@ -245,7 +236,12 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         val calendarWidth = (minOf(if (landscape) 380 else 320, resources.configuration.screenWidthDp - 32).coerceAtLeast(1) * density).toInt()
         calendarWidthPx = calendarWidth
         fun boundPager(node: View) {
-            if (node is android.widget.GridView) node.setBackgroundColor(surface)
+            if (node is android.widget.GridView) {
+                node.setBackgroundColor(surface)
+                node.verticalSpacing = 0
+                node.horizontalSpacing = 0
+                node.setPadding(0, 0, 0, 0)
+            }
             if (node.javaClass.name.contains("ViewPager")) {
                 calendarPager = node
                 node.layoutParams = node.layoutParams.apply {
@@ -403,9 +399,18 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
             //noinspection InflateParams
             val frameLayout = (convertView ?: localInflater.inflate(R.layout.plan_calendar_cell, null)) as CellView
+
+            (parent as? android.widget.GridView)?.let { grid ->
+                if (grid.verticalSpacing != 0) grid.verticalSpacing = 0
+                if (grid.horizontalSpacing != 0) grid.horizontalSpacing = 0
+                grid.setBackgroundColor(ResourcesCompat.getColor(resources, R.color.arthvexa_surface_container_low, null))
+            }
             val state = frameLayout.findViewById<ImageView>(R.id.state)
             val text = frameLayout.findViewById<TextView>(R.id.calendar_tv)
             customizeCell(position, frameLayout, text)
+            frameLayout.layoutParams = android.widget.AbsListView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, calendarRowHeight()
+            )
             val dateTime = datetimeList[position]
             val calculateId = CalendarProviderProxy.calculateId(dateTime)
             val planInstanceState = getState(calculateId)
@@ -419,7 +424,7 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
                 else -> accountColor
             }
             val strength = when (planInstanceState) {
-                PlanInstanceState.APPLIED -> 0.62f
+                PlanInstanceState.APPLIED -> 0.46f
                 PlanInstanceState.CANCELLED -> 0.12f
                 PlanInstanceState.OPEN -> if (overdue) 0.24f else 0.28f
             }
@@ -431,9 +436,19 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             state.clearColorFilter()
             state.alpha = 1f
             frameLayout.setOnClickListener(null)
+            val neutralForeground = ResourcesCompat.getColor(resources, R.color.arthvexa_on_surface, null)
+            val neutralOutline = ResourcesCompat.getColor(resources, R.color.arthvexa_outline_variant, null)
+            val density = resources.displayMetrics.density
+            val neutral = GradientDrawable().apply {
+                setColor(surface)
+                cornerRadius = 6 * density
+                setStroke((density * if (dateTime == today) 2 else 1).toInt().coerceAtLeast(1),
+                    if (dateTime == today) neutralForeground else neutralOutline)
+            }
+            frameLayout.background = android.graphics.drawable.InsetDrawable(neutral, density.toInt().coerceAtLeast(1))
+            text.setTextColor(neutralForeground)
             val transactionId = instance2TransactionMap[calculateId]
             if (selectedDates.contains(dateTime)) {
-                val density = resources.displayMetrics.density
                 val rounded = GradientDrawable().apply {
                     setColor(cellColor)
                     cornerRadius = 6 * density

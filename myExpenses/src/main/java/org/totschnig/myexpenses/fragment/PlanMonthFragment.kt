@@ -67,8 +67,7 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
         // Cell height is explicit in the adapter. Reserve the complete grid plus
         // room for library padding; never shrink to a partially visible child.
         val rowHeight = calendarRowHeight()
-        val spacing = kotlin.math.ceil(density.toDouble()).toInt()
-        val height = weeks.coerceIn(4, 6) * (rowHeight + 2 * spacing) + 2 * spacing
+        val height = weeks.coerceIn(4, 6) * rowHeight + kotlin.math.ceil(2 * density).toInt()
         if (pager.layoutParams.height != height) {
             pager.layoutParams = pager.layoutParams.apply { this.height = height }
             pager.requestLayout()
@@ -245,6 +244,7 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             textSize = 12f
             gravity = android.view.Gravity.CENTER
             val pad = (4 * resources.displayMetrics.density).toInt()
+            includeFontPadding = false
             setPadding(pad, pad, pad, pad)
         }
         // Caldroid's pager needs a finite height even when its parent scrolls.
@@ -298,8 +298,10 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
                 cornerRadius = 16 * density
             }
             clipToOutline = true
-            content.addView(legend, android.widget.LinearLayout.LayoutParams(-1, -2))
-            addView(scroll, android.widget.LinearLayout.LayoutParams(-1, -2))
+            // Measure against the dialog window constraint; the calendar scrolls
+            // when necessary while the legend retains its measured height.
+            addView(scroll, android.widget.LinearLayout.LayoutParams(-1, -2, 1f))
+            addView(legend, android.widget.LinearLayout.LayoutParams(-1, -2))
         }
     }
 
@@ -451,9 +453,11 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             val cellColor = ColorUtils.blendARGB(surface, accent, if (dateTime.month != displayedMonth) strength * 0.65f else strength)
             val foreground = if (ColorUtils.calculateLuminance(cellColor) > 0.179) android.graphics.Color.BLACK else android.graphics.Color.WHITE
             val themeResId = if (foreground == android.graphics.Color.BLACK) R.style.LightBackground else R.style.DarkBackground
-            text.setTypeface(text.typeface, if (dateTime.month != displayedMonth) android.graphics.Typeface.ITALIC else android.graphics.Typeface.NORMAL)
+            text.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL), if (dateTime.month != displayedMonth) android.graphics.Typeface.ITALIC else android.graphics.Typeface.NORMAL)
             text.paintFlags = text.paintFlags and (android.graphics.Paint.STRIKE_THRU_TEXT_FLAG or android.graphics.Paint.UNDERLINE_TEXT_FLAG).inv()
             state.clearColorFilter()
+            text.translationX = 0f
+            text.translationY = 0f
             state.alpha = 1f
             frameLayout.setOnClickListener(null)
             val neutralForeground = ResourcesCompat.getColor(resources, R.color.arthvexa_on_surface, null)
@@ -477,6 +481,8 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
                 }
                 frameLayout.background = android.graphics.drawable.InsetDrawable(rounded, density.toInt().coerceAtLeast(1))
                 state.visibility = View.VISIBLE
+                text.translationX = -2 * density
+                text.translationY = -2 * density
                 when (planInstanceState) {
                     PlanInstanceState.OPEN -> {
                         state.setImageBitmap(
@@ -542,6 +548,8 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
                 }
             } else if (planInstanceState === PlanInstanceState.APPLIED) {
                 state.visibility = View.VISIBLE
+                text.translationX = -2 * density
+                text.translationY = -2 * density
                 state.setImageResource(R.drawable.ic_warning)
                 if (!readOnly) {
                     frameLayout.setOnClickListener {
@@ -569,6 +577,7 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             frameLayout.contentDescription = java.text.DateFormat.getDateInstance(java.text.DateFormat.FULL).format(
                 java.util.Calendar.getInstance().apply { set(dateTime.year, dateTime.month - 1, dateTime.day) }.time
             ) + (if (dateTime == today) ", " + getString(R.string.arthvexa_calendar_today) else "") +
+                (if (dateTime.month != displayedMonth) ", " + getString(R.string.arthvexa_calendar_adjacent_month) else "") +
                 if (selectedDates.contains(dateTime)) ", " + when (planInstanceState) {
                     PlanInstanceState.OPEN -> getString(if (overdue) R.string.arthvexa_calendar_overdue else R.string.plan_instance_state_open)
                     PlanInstanceState.APPLIED -> getString(R.string.plan_instance_state_applied)

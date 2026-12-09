@@ -434,6 +434,9 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
                 ViewGroup.LayoutParams.MATCH_PARENT, calendarRowHeight()
             )
             val dateTime = datetimeList[position]
+            // The middle cell always belongs to the represented month, even when
+            // Caldroid reuses an adapter for a different page.
+            val adjacentMonth = dateTime.month != datetimeList[datetimeList.size / 2].month
             val calculateId = CalendarProviderProxy.calculateId(dateTime)
             val planInstanceState = getState(calculateId)
             val accountColor = requireArguments().getInt(KEY_COLOR) or android.graphics.Color.BLACK
@@ -450,12 +453,26 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
                 PlanInstanceState.CANCELLED -> 0.12f
                 PlanInstanceState.OPEN -> if (overdue) 0.24f else 0.28f
             }
-            val cellColor = ColorUtils.blendARGB(surface, accent, if (dateTime.month != displayedMonth) strength * 0.65f else strength)
+            val cellColor = ColorUtils.blendARGB(surface, accent, if (adjacentMonth) strength * 0.65f else strength)
             val foreground = if (ColorUtils.calculateLuminance(cellColor) > 0.179) android.graphics.Color.BLACK else android.graphics.Color.WHITE
             val themeResId = if (foreground == android.graphics.Color.BLACK) R.style.LightBackground else R.style.DarkBackground
-            text.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL), if (dateTime.month != displayedMonth) android.graphics.Typeface.ITALIC else android.graphics.Typeface.NORMAL)
+            val occurrence = selectedDates.contains(dateTime)
+            val applied = occurrence && planInstanceState == PlanInstanceState.APPLIED
+            val style = when {
+                applied && adjacentMonth -> android.graphics.Typeface.BOLD_ITALIC
+                applied -> android.graphics.Typeface.BOLD
+                adjacentMonth -> android.graphics.Typeface.ITALIC
+                else -> android.graphics.Typeface.NORMAL
+            }
+            text.typeface = android.graphics.Typeface.create("sans-serif", style)
+            text.paint.isFakeBoldText = false
+            text.paint.textSkewX = 0f
             text.paintFlags = text.paintFlags and (android.graphics.Paint.STRIKE_THRU_TEXT_FLAG or android.graphics.Paint.UNDERLINE_TEXT_FLAG).inv()
             state.clearColorFilter()
+            state.setImageDrawable(null)
+            state.visibility = View.GONE
+            frameLayout.setOnLongClickListener(null)
+            frameLayout.isLongClickable = false
             text.translationX = 0f
             text.translationY = 0f
             state.alpha = 1f
@@ -522,25 +539,22 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
                 }
                 text.setTextColor(foreground)
                 when (planInstanceState) {
-                    PlanInstanceState.APPLIED -> text.setTypeface(text.typeface, android.graphics.Typeface.BOLD)
+                    PlanInstanceState.APPLIED -> Unit
                     PlanInstanceState.CANCELLED -> text.paintFlags = text.paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
                     PlanInstanceState.OPEN -> {
                         if (overdue) text.paintFlags = text.paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
                     }
                 }
                 state.setColorFilter(foreground)
-                if (dateTime.month != displayedMonth) {
-                    val style = if (planInstanceState == PlanInstanceState.APPLIED) android.graphics.Typeface.BOLD_ITALIC else android.graphics.Typeface.ITALIC
-                    text.setTypeface(text.typeface, style)
-                }
-                if (!readOnly) {
+                val occurrenceTimestamp = dateTime2TimeStampMap[dateTime]
+                if (!readOnly && occurrenceTimestamp != null) {
                     val templatesList = requireParentFragment() as TemplatesList
                     templatesList.configureOnClickPopup(
                         frameLayout,
                         PlanInstanceInfo(
                             templateId,
                             calculateId,
-                            getDateForPosition(position),
+                            occurrenceTimestamp,
                             transactionId,
                             planInstanceState
                         ), null, null
@@ -577,18 +591,15 @@ class PlanMonthFragment : CaldroidFragment(), LoaderManager.LoaderCallbacks<Curs
             frameLayout.contentDescription = java.text.DateFormat.getDateInstance(java.text.DateFormat.FULL).format(
                 java.util.Calendar.getInstance().apply { set(dateTime.year, dateTime.month - 1, dateTime.day) }.time
             ) + (if (dateTime == today) ", " + getString(R.string.arthvexa_calendar_today) else "") +
-                (if (dateTime.month != displayedMonth) ", " + getString(R.string.arthvexa_calendar_adjacent_month) else "") +
+                (if (adjacentMonth) ", " + getString(R.string.arthvexa_calendar_adjacent_month) else "") +
                 if (selectedDates.contains(dateTime)) ", " + when (planInstanceState) {
                     PlanInstanceState.OPEN -> getString(if (overdue) R.string.arthvexa_calendar_overdue else R.string.plan_instance_state_open)
                     PlanInstanceState.APPLIED -> getString(R.string.plan_instance_state_applied)
                     PlanInstanceState.CANCELLED -> getString(R.string.plan_instance_state_cancelled)
                 } else if (planInstanceState == PlanInstanceState.APPLIED) ", " + getString(R.string.arthvexa_calendar_orphan) else ", " + getString(R.string.arthvexa_calendar_no_occurrence)
+            frameLayout.isClickable = frameLayout.hasOnClickListeners()
+            frameLayout.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             return frameLayout
-        }
-
-        private fun getDateForPosition(position: Int): Long {
-            val date = dateTime2TimeStampMap[datetimeList[position]]
-            return date ?: System.currentTimeMillis()
         }
 
         override fun resetCustomResources(cellView: View, tv: TextView) {

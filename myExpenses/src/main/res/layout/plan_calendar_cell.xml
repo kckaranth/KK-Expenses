@@ -9,6 +9,7 @@
 
     <com.roomorama.caldroid.SquareTextView
         android:id="@+id/calendar_tv"
+        android:importantForAccessibility="no"
         android:gravity="center"
         android:layout_gravity="center"
         android:layout_width="30dp"
@@ -16,6 +17,7 @@
 
     <ImageView
         android:id="@+id/state"
+        android:importantForAccessibility="no"
         android:layout_width="12dp"
         android:layout_height="12dp"
         android:layout_gravity="bottom|end"

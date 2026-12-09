@@ -126,6 +126,7 @@ import org.totschnig.myexpenses.util.setEnabledAndVisible
 import org.totschnig.myexpenses.util.ui.UiUtils
 import org.totschnig.myexpenses.viewmodel.PlanInstanceInfo
 import org.totschnig.myexpenses.viewmodel.TemplatesListViewModel
+import org.totschnig.myexpenses.viewmodel.data.PlanInstanceState
 import org.totschnig.myexpenses.viewmodel.data.RIGHT_ARROW
 import timber.log.Timber
 import java.io.Serializable
@@ -186,6 +187,8 @@ class TemplatesList : SortableListFragment(), LoaderManager.LoaderCallbacks<Curs
     }
 
     override fun onDestroyView() {
+        popup?.dismiss()
+        popup = null
         super.onDestroyView()
         _binding = null
     }
@@ -951,6 +954,17 @@ class TemplatesList : SortableListFragment(), LoaderManager.LoaderCallbacks<Curs
             popup = PopupMenu(androidx.appcompat.view.ContextThemeWrapper(requireContext(), R.style.ArthvexaPlanPopupTheme), view).apply {
                 inflate(R.menu.planlist_context)
                 configureMenuInternalPlanInstances(menu, planInstance.state)
+                planInstance.date?.let { timestamp ->
+                    val date = java.text.DateFormat.getDateInstance(java.text.DateFormat.FULL)
+                        .format(java.util.Date(timestamp))
+                    val status = getString(when (planInstance.state) {
+                        PlanInstanceState.OPEN -> R.string.plan_instance_state_open
+                        PlanInstanceState.APPLIED -> R.string.plan_instance_state_applied
+                        PlanInstanceState.CANCELLED -> R.string.plan_instance_state_cancelled
+                    })
+                    menu.add(android.view.Menu.NONE, android.view.Menu.NONE, 0,
+                        getString(R.string.arthvexa_occurrence_menu_heading, date, status)).isEnabled = false
+                }
                 setOnMenuItemClickListener { item ->
                     if (handleMenuItemClick?.invoke(item.itemId) == true) {
                         return@setOnMenuItemClickListener true

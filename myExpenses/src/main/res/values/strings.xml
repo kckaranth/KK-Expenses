@@ -1197,7 +1197,7 @@
     <string name="arthvexa_settings_support">Security and support</string>
     <string name="arthvexa_schedule_action_hint">Automatic plans post to the ledger; manual plans use calendar actions. Advance days allow early execution. Default action is for unscheduled templates.</string>
     <string name="arthvexa_calendar_date_legend">Coral: overdue · Italic: other month · Outline: today</string>
-    <string name="arthvexa_occurrence_menu_heading">%1$s · %2$s</string>
+    <string name="arthvexa_occurrence_menu_heading">%1$s\n%2$s</string>
     <string name="arthvexa_calendar_today">Today</string>
     <string name="arthvexa_calendar_adjacent_month">Adjacent month</string>
     <string name="arthvexa_calendar_overdue">Overdue</string>

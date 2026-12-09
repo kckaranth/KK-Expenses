@@ -762,9 +762,9 @@ class TemplatesList : SortableListFragment(), LoaderManager.LoaderCallbacks<Curs
                                 }
                             } == true
                             "\n" + getString(R.string.arthvexa_next_occurrence, date) + if (due) "\nDue today" else ""
-                        } ?: "") + (cursor.getStringIfExists("arthvexa_overdue_date")?.let { "\nOverdue since $it" } ?: "")
+                        } ?: "") + (cursor.getStringIfExists("arthvexa_overdue_date")?.let { "\nOverdue since $it · ${cursor.getStringIfExists("arthvexa_overdue_count") ?: "0"} occurrences" } ?: "")
                 } else ""
-                val overdueLabel = cursor.getStringIfExists("arthvexa_overdue_date")?.let { "Overdue since $it" }
+                val overdueLabel = cursor.getStringIfExists("arthvexa_overdue_date")?.let { "Overdue since $it · ${cursor.getStringIfExists("arthvexa_overdue_count") ?: "0"} occurrences" }
                 if (overdueLabel != null) {
                     val summary = SpannableStringBuilder(text)
                     val start = summary.toString().lastIndexOf(overdueLabel)

@@ -956,7 +956,7 @@ accounts.forEach { account ->
 
 private data class UpcomingPlanRow(
     val title: String, val account: String, val currency: String,
-    val amount: Long, val automatic: Boolean, val date: String, val timestamp: Long, val transfer: Boolean, val overdueDate: String?,
+    val amount: Long, val automatic: Boolean, val date: String, val timestamp: Long, val transfer: Boolean, val overdueDate: String?, val overdueCount: Int,
 )
 
 @Composable
@@ -993,7 +993,7 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                                 cursor.getStringIfExists(KEY_TITLE).orEmpty(),
                                 cursor.getStringIfExists(KEY_ACCOUNT_LABEL).orEmpty(),
                                 cursor.getStringIfExists(KEY_CURRENCY).orEmpty(),
-                                cursor.getLong(KEY_AMOUNT), execution > 0, date, timestamp, !cursor.isNull(KEY_TRANSFER_ACCOUNT), cursor.getStringIfExists("arthvexa_overdue_date"),
+                                cursor.getLong(KEY_AMOUNT), execution > 0, date, timestamp, !cursor.isNull(KEY_TRANSFER_ACCOUNT), cursor.getStringIfExists("arthvexa_overdue_date"), cursor.getStringIfExists("arthvexa_overdue_count")?.toIntOrNull() ?: 0,
                             ))
                         }
                     }.sortedBy { it.timestamp }
@@ -1026,7 +1026,7 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                 else -> {
                     Text("${plans.size} ${if (plans.size == 1) "plan" else "plans"} · Next open occurrence per plan", style = MaterialTheme.typography.bodySmall)
                     val overdue = plans.count { it.overdueDate != null }
-                    if (overdue > 0) Text("$overdue overdue ${if (overdue == 1) "plan" else "plans"}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
+                    if (overdue > 0) Text("$overdue overdue ${if (overdue == 1) "plan" else "plans"} · ${plans.sumOf { it.overdueCount }} occurrences", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
                     val dueToday = plans.count { it.timestamp >= today.timeInMillis && it.timestamp < tomorrow }
                     if (dueToday > 0) Text("$dueToday due today", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                     if (expanded) plans.sortedWith(compareBy<UpcomingPlanRow> { it.overdueDate == null }.thenBy { it.timestamp }).take(3).forEachIndexed { index, plan ->
@@ -1037,7 +1037,7 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                                 Text(plan.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
                                 Text(plan.account, style = MaterialTheme.typography.bodySmall)
                                 Text("Occurrence: ${plan.date}", style = MaterialTheme.typography.bodySmall)
-                                plan.overdueDate?.let { Text("Overdue since $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                                plan.overdueDate?.let { Text("${plan.overdueCount} overdue · since $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                                 if (plan.timestamp >= today.timeInMillis && plan.timestamp < tomorrow) Text("Due today", style = MaterialTheme.typography.bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = MaterialTheme.colorScheme.primary)
                                 Text(if (plan.automatic) "Automatic execution" else "Manual · calendar action", color = if (plan.automatic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                             }
@@ -1046,10 +1046,14 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                     }
                     if (expanded && plans.size > 3) Text("Showing 3 of ${plans.size} plans", style = MaterialTheme.typography.bodySmall)
                     if (expanded) Text("Totals exclude transfers. Dates are calendar occurrences.", style = MaterialTheme.typography.bodySmall)
-                    if (expanded && overdue > 0) Text("Overdue: last 31 days. Past occurrences excluded from totals.", style = MaterialTheme.typography.bodySmall)
+                    if (expanded && overdue > 0) Text("Manual overdue: last 31 days. Estimates use current template amounts.", style = MaterialTheme.typography.bodySmall)
                     plans.filterNot { it.transfer }.groupBy { it.currency }.forEach { (code, group) ->
                         val currency = accounts.firstOrNull { it.currencyUnit.code == code }?.currencyUnit
                         if (currency != null) {
+                            val overdueExpenses = group.filter { it.amount < 0 }.sumOf { it.amount * it.overdueCount.toLong() }
+                            val overdueIncome = group.filter { it.amount > 0 }.sumOf { it.amount * it.overdueCount.toLong() }
+                            if (overdueExpenses != 0L) Text("$code · Estimated overdue expenses: ${formatter.convAmount(overdueExpenses, currency)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                            if (overdueIncome != 0L) Text("$code · Estimated overdue inflows: ${formatter.convAmount(overdueIncome, currency)}", style = MaterialTheme.typography.bodySmall)
                             val expenses = group.filter { it.amount < 0 }.sumOf { it.amount }
                             val income = group.filter { it.amount > 0 }.sumOf { it.amount }
                             Text("$code · Next scheduled expenses: ${formatter.convAmount(expenses, currency)}", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = colorResource(R.color.arthvexa_template_expense))

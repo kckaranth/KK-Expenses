@@ -28,6 +28,7 @@ import static org.totschnig.myexpenses.provider.ConstantsKt.KEY_INSTANCEID;
 
 public class PlanInfoCursorWrapper extends CursorWrapperHelper {
   private final Context context;
+  private final LongSparseArray<Integer> overdueCounts = new LongSparseArray<>();
   private final LongSparseArray<Long> overdue = new LongSparseArray<>();
   private final LongSparseArray<Long> upcoming = new LongSparseArray<>();
   private final LongSparseArray<String> planInfo = new LongSparseArray<>();
@@ -138,7 +139,7 @@ public class PlanInfoCursorWrapper extends CursorWrapperHelper {
     if (manual) {
       java.util.Calendar start = (java.util.Calendar) today.clone();
       start.add(java.util.Calendar.DAY_OF_YEAR, -31);
-      long past = findOpen(planId, closed, start.getTimeInMillis(), now);
+      long past = findOpen(planId, closed, start.getTimeInMillis(), now, true);
       if (past != Long.MAX_VALUE) overdue.put(planId, past);
     }
     long inOneWeek = now + (7 * 24 * 60 * 60 * 1000);
@@ -157,6 +158,12 @@ public class PlanInfoCursorWrapper extends CursorWrapperHelper {
   }
 
   private long findOpen(long planId, HashSet<Long> closed, long start, long end) {
+    return findOpen(planId, closed, start, end, false);
+  }
+
+  private long findOpen(long planId, HashSet<Long> closed, long start, long end, boolean countPast) {
+    long earliest = Long.MAX_VALUE;
+    HashSet<Long> openIds = new HashSet<>();
     Uri.Builder builder = CalendarProviderProxy.INSTANCES_URI.buildUpon();
     ContentUris.appendId(builder, start);
     ContentUris.appendId(builder, end);
@@ -167,11 +174,16 @@ public class PlanInfoCursorWrapper extends CursorWrapperHelper {
         int begin = instances.getColumnIndexOrThrow(CalendarContract.Instances.BEGIN);
         while (instances.moveToNext()) {
           long candidate = instances.getLong(begin);
-          if (candidate >= start && candidate < end && !closed.contains(CalendarProviderProxy.calculateId(candidate))) return candidate;
+          if (candidate >= start && candidate < end && !closed.contains(CalendarProviderProxy.calculateId(candidate))) {
+            if (!countPast) return candidate;
+            earliest = Math.min(earliest, candidate);
+            openIds.add(CalendarProviderProxy.calculateId(candidate));
+          }
         }
       }
     }
-    return Long.MAX_VALUE;
+    if (countPast) overdueCounts.put(planId, openIds.size());
+    return earliest;
   }
 
   @Override
@@ -184,6 +196,7 @@ public class PlanInfoCursorWrapper extends CursorWrapperHelper {
   @Override
   public int getColumnIndex(String columnName) {
     int result;
+    if (columnName.equals("arthvexa_overdue_count")) return getColumnCount() + 4;
     if (columnName.equals("arthvexa_overdue_date")) return getColumnCount() + 3;
     if (columnName.equals("arthvexa_next_occurrence_millis")) return getColumnCount() + 2;
     if (columnName.equals("arthvexa_next_occurrence")) {
@@ -199,6 +212,7 @@ public class PlanInfoCursorWrapper extends CursorWrapperHelper {
 
   @Override
   public String getColumnName(int columnIndex) {
+    if (columnIndex == getColumnCount() + 4) return "arthvexa_overdue_count";
     if (columnIndex == getColumnCount() + 3) return "arthvexa_overdue_date";
     if (columnIndex == getColumnCount() + 2) return "arthvexa_next_occurrence_millis";
     if (columnIndex == getColumnCount() + 1) return "arthvexa_next_occurrence";
@@ -210,6 +224,10 @@ public class PlanInfoCursorWrapper extends CursorWrapperHelper {
 
   @Override
   public String getString(int columnIndex) {
+    if (columnIndex == getColumnCount() + 4) {
+      Integer count = overdueCounts.get(getLong(getColumnIndex(KEY_PLANID)));
+      return count == null ? null : count.toString();
+    }
     if (columnIndex == getColumnCount() + 3) {
       Long past = overdue.get(getLong(getColumnIndex(KEY_PLANID)));
       return past == null ? null : java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(new java.util.Date(past));
@@ -230,7 +248,7 @@ public class PlanInfoCursorWrapper extends CursorWrapperHelper {
 
   @Override
   public boolean isNull(int columnIndex) {
-    if (columnIndex == getColumnCount() || columnIndex == getColumnCount() + 1 || columnIndex == getColumnCount() + 2 || columnIndex == getColumnCount() + 3) {
+    if (columnIndex == getColumnCount() || columnIndex == getColumnCount() + 1 || columnIndex == getColumnCount() + 2 || columnIndex == getColumnCount() + 3 || columnIndex == getColumnCount() + 4) {
       return getString(columnIndex) == null;
     }
     return super.isNull(columnIndex);

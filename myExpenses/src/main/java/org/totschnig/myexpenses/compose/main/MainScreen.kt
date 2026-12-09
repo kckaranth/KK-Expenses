@@ -955,8 +955,8 @@ accounts.forEach { account ->
 
 
 private data class UpcomingPlanRow(
-    val title: String, val account: String, val currency: String,
-    val amount: Long, val automatic: Boolean, val date: String, val timestamp: Long, val transfer: Boolean, val overdueDate: String?, val overdueCount: Int,
+    val id: Long, val title: String, val account: String, val currency: String,
+    val amount: Long, val automatic: Boolean, val date: String?, val timestamp: Long?, val transfer: Boolean, val overdueDate: String?, val overdueCount: Int,
 )
 
 @Composable
@@ -968,12 +968,18 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
     var expanded by rememberSaveable { mutableStateOf(false) }
     var refresh by remember { mutableStateOf(0) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(lifecycle) {
+    DisposableEffect(lifecycle, context) {
+        val changes = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) { refresh++ }
+        }
+        val resolver = context.contentResolver
+        resolver.registerContentObserver(TransactionProvider.PLAN_INSTANCE_STATUS_URI, true, changes)
+        resolver.registerContentObserver(TransactionProvider.TEMPLATES_URI, true, changes)
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) refresh++
         }
         lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
+        onDispose { lifecycle.removeObserver(observer); resolver.unregisterContentObserver(changes) }
     }
     LaunchedEffect(context, refresh) {
         unavailable = false
@@ -986,17 +992,20 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                 context.contentResolver.query(uri, null, "$KEY_PARENTID IS NULL", null, KEY_TITLE)?.use { cursor ->
                     buildList {
                         while (cursor.moveToNext()) {
-                            val date = cursor.getStringIfExists("arthvexa_next_occurrence") ?: continue
-                            val timestamp = cursor.getStringIfExists("arthvexa_next_occurrence_millis")?.toLongOrNull() ?: continue
+                            val date = cursor.getStringIfExists("arthvexa_next_occurrence")
+                            val timestamp = cursor.getStringIfExists("arthvexa_next_occurrence_millis")?.toLongOrNull()
+                            val overdueDate = cursor.getStringIfExists("arthvexa_overdue_date")
+                            if (timestamp == null && overdueDate == null) continue
                             val execution = cursor.getIntIfExists(KEY_PLAN_EXECUTION) ?: continue
                             add(UpcomingPlanRow(
+                                cursor.getLong(org.totschnig.myexpenses.provider.KEY_ROWID),
                                 cursor.getStringIfExists(KEY_TITLE).orEmpty(),
                                 cursor.getStringIfExists(KEY_ACCOUNT_LABEL).orEmpty(),
                                 cursor.getStringIfExists(KEY_CURRENCY).orEmpty(),
                                 cursor.getLong(KEY_AMOUNT), execution > 0, date, timestamp, !cursor.isNull(KEY_TRANSFER_ACCOUNT), cursor.getStringIfExists("arthvexa_overdue_date"), cursor.getStringIfExists("arthvexa_overdue_count")?.toIntOrNull() ?: 0,
                             ))
                         }
-                    }.sortedBy { it.timestamp }
+                    }.sortedBy { it.timestamp ?: Long.MAX_VALUE }
                 } ?: emptyList()
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -1024,28 +1033,33 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                 plans == null -> Text("Loading calendar occurrences…")
                 plans.isEmpty() -> Text("No upcoming calendar occurrences available.")
                 else -> {
-                    Text("${plans.size} ${if (plans.size == 1) "plan" else "plans"} · Next open occurrence per plan", style = MaterialTheme.typography.bodySmall)
+                    Text("${plans.size} ${if (plans.size == 1) "plan" else "plans"} · Next dates from today", style = MaterialTheme.typography.bodySmall)
                     val overdue = plans.count { it.overdueDate != null }
-                    if (overdue > 0) Text("$overdue overdue ${if (overdue == 1) "plan" else "plans"} · ${plans.sumOf { it.overdueCount }} occurrences", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
-                    val dueToday = plans.count { it.timestamp >= today.timeInMillis && it.timestamp < tomorrow }
+                    if (overdue > 0) Text("$overdue overdue ${if (overdue == 1) "plan" else "plans"} · ${plans.sumOf { it.overdueCount }} ${if (plans.sumOf { it.overdueCount } == 1) "occurrence" else "occurrences"}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
+                    val dueToday = plans.count { it.timestamp?.let { stamp -> stamp >= today.timeInMillis && stamp < tomorrow } == true }
                     if (dueToday > 0) Text("$dueToday due today", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                    if (expanded) plans.sortedWith(compareBy<UpcomingPlanRow> { it.overdueDate == null }.thenBy { it.timestamp }).take(3).forEachIndexed { index, plan ->
+                    if (expanded) plans.sortedWith(compareBy<UpcomingPlanRow> { it.overdueDate == null }.thenBy { it.timestamp ?: Long.MAX_VALUE }).take(3).forEachIndexed { index, plan ->
                         if (index > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
                         val currency = accounts.firstOrNull { it.currencyUnit.code == plan.currency }?.currencyUnit
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.Top) {
+                        Row(Modifier.fillMaxWidth().clickable {
+                            context.startActivity(android.content.Intent(context, org.totschnig.myexpenses.activity.ManageTemplates::class.java).apply {
+                                putExtra(android.provider.CalendarContract.Events.CUSTOM_APP_URI, "content://arthvexa/templates/${plan.id}")
+                                putExtra(org.totschnig.myexpenses.activity.ManageTemplates.EXTRA_REVIEW_BEFORE_SAVE, true)
+                            })
+                        }, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.Top) {
                             Column(Modifier.weight(1f)) {
                                 Text(plan.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
                                 Text(plan.account, style = MaterialTheme.typography.bodySmall)
-                                Text("Occurrence: ${plan.date}", style = MaterialTheme.typography.bodySmall)
+                                Text(plan.date?.let { "Occurrence: $it" } ?: "No upcoming occurrence", style = MaterialTheme.typography.bodySmall)
                                 plan.overdueDate?.let { Text("${plan.overdueCount} overdue · since $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
-                                if (plan.timestamp >= today.timeInMillis && plan.timestamp < tomorrow) Text("Due today", style = MaterialTheme.typography.bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = MaterialTheme.colorScheme.primary)
+                                if (plan.timestamp?.let { stamp -> stamp >= today.timeInMillis && stamp < tomorrow } == true) Text("Due today", style = MaterialTheme.typography.bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = MaterialTheme.colorScheme.primary)
                                 Text(if (plan.automatic) "Automatic execution" else "Manual · calendar action", color = if (plan.automatic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                             }
                             if (currency != null) Text((if (plan.transfer) "Transfer · " else "") + formatter.convAmount(plan.amount, currency), color = if (plan.transfer) MaterialTheme.colorScheme.onSurface else colorResource(if (plan.amount < 0) R.color.arthvexa_template_expense else R.color.arthvexa_template_income))
                         }
                     }
                     if (expanded && plans.size > 3) Text("Showing 3 of ${plans.size} plans", style = MaterialTheme.typography.bodySmall)
-                    if (expanded) Text("Totals exclude transfers. Dates are calendar occurrences.", style = MaterialTheme.typography.bodySmall)
+                    if (expanded) Text("Tap a plan to open its calendar. Totals exclude transfers.", style = MaterialTheme.typography.bodySmall)
                     if (expanded && overdue > 0) Text("Manual overdue: last 31 days. Estimates use current template amounts.", style = MaterialTheme.typography.bodySmall)
                     plans.filterNot { it.transfer }.groupBy { it.currency }.forEach { (code, group) ->
                         val currency = accounts.firstOrNull { it.currencyUnit.code == code }?.currencyUnit
@@ -1054,8 +1068,8 @@ private fun UpcomingPlanSummary(accounts: List<FullAccount>, onTemplates: () -> 
                             val overdueIncome = group.filter { it.amount > 0 }.sumOf { it.amount * it.overdueCount.toLong() }
                             if (overdueExpenses != 0L) Text("$code · Estimated overdue expenses: ${formatter.convAmount(overdueExpenses, currency)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                             if (overdueIncome != 0L) Text("$code · Estimated overdue inflows: ${formatter.convAmount(overdueIncome, currency)}", style = MaterialTheme.typography.bodySmall)
-                            val expenses = group.filter { it.amount < 0 }.sumOf { it.amount }
-                            val income = group.filter { it.amount > 0 }.sumOf { it.amount }
+                            val expenses = group.filter { it.timestamp != null && it.amount < 0 }.sumOf { it.amount }
+                            val income = group.filter { it.timestamp != null && it.amount > 0 }.sumOf { it.amount }
                             Text("$code · Next scheduled expenses: ${formatter.convAmount(expenses, currency)}", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = colorResource(R.color.arthvexa_template_expense))
                             if (income != 0L) Text("$code · Next scheduled inflows: ${formatter.convAmount(income, currency)}", style = MaterialTheme.typography.bodySmall)
                         }

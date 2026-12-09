@@ -141,7 +141,7 @@ const val DIALOG_TAG_CONFIRM_DELETE = "confirm_delete"
 
 class TemplatesList : SortableListFragment(), LoaderManager.LoaderCallbacks<Cursor?>,
     SimpleDialog.OnDialogResultListener {
-    private var popup: PopupMenu? = null
+    private var popup: androidx.appcompat.app.AlertDialog? = null
     override val menuResource: Int
         get() = R.menu.templateslist_context
     private var _templatesCursor: Cursor? = null
@@ -951,25 +951,25 @@ class TemplatesList : SortableListFragment(), LoaderManager.LoaderCallbacks<Curs
                 return@setOnClickListener
             }
 
-            popup = PopupMenu(androidx.appcompat.view.ContextThemeWrapper(requireContext(), R.style.ArthvexaPlanPopupTheme), view).apply {
+            val menu = PopupMenu(requireContext(), view).apply {
                 inflate(R.menu.planlist_context)
                 configureMenuInternalPlanInstances(menu, planInstance.state)
-                planInstance.date?.let { timestamp ->
-                    val date = java.text.DateFormat.getDateInstance(java.text.DateFormat.FULL)
-                        .format(java.util.Date(timestamp))
-                    val status = getString(when (planInstance.state) {
-                        PlanInstanceState.OPEN -> R.string.plan_instance_state_open
-                        PlanInstanceState.APPLIED -> R.string.plan_instance_state_applied
-                        PlanInstanceState.CANCELLED -> R.string.plan_instance_state_cancelled
-                    })
-                    menu.add(android.view.Menu.NONE, android.view.Menu.NONE, 0,
-                        getString(R.string.arthvexa_occurrence_menu_heading, date, status)).isEnabled = false
-                }
-                setOnMenuItemClickListener { item ->
-                    if (handleMenuItemClick?.invoke(item.itemId) == true) {
-                        return@setOnMenuItemClickListener true
-                    }
-                    when (item.itemId) {
+            }.menu
+            val items = (0 until menu.size()).map { menu.getItem(it) }.filter { it.isVisible && it.isEnabled }
+            val date = planInstance.date?.let {
+                java.text.DateFormat.getDateInstance(java.text.DateFormat.FULL).format(java.util.Date(it))
+            }.orEmpty()
+            val status = getString(when (planInstance.state) {
+                PlanInstanceState.OPEN -> R.string.plan_instance_state_open
+                PlanInstanceState.APPLIED -> R.string.plan_instance_state_applied
+                PlanInstanceState.CANCELLED -> R.string.plan_instance_state_cancelled
+            })
+            val dialog = androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                .setTitle(if (date.isEmpty()) status else "$date\n$status")
+                .setItems(items.map { it.title }.toTypedArray()) { _, index ->
+                    val itemId = items[index].itemId
+                    if (handleMenuItemClick?.invoke(itemId) != true) {
+                    when (itemId) {
                         R.id.CREATE_PLAN_INSTANCE_EDIT_COMMAND -> {
                             dispatchCreateInstanceEdit(
                                 planInstance.templateId, planInstance.instanceId!!,
@@ -1001,13 +1001,13 @@ class TemplatesList : SortableListFragment(), LoaderManager.LoaderCallbacks<Curs
 
                         else -> false
                     }
+                    }
                 }
-                setOnDismissListener {
-                    popup = null
-                }
-                //displaying the popup
-                show()
-            }
+                .setNegativeButton(R.string.arthvexa_close_occurrence_actions, null)
+                .create()
+            dialog.setOnDismissListener { if (popup === dialog) popup = null }
+            popup = dialog
+            dialog.show()
         }
     }
 

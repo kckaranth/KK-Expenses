@@ -1203,4 +1203,5 @@
     <string name="arthvexa_calendar_overdue">Overdue</string>
     <string name="arthvexa_calendar_orphan">Applied transaction without scheduled occurrence</string>
     <string name="arthvexa_calendar_no_occurrence">No occurrence</string>
+    <string name="arthvexa_close_occurrence_actions">Close</string>
 </resources>
